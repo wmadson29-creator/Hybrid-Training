@@ -21,7 +21,8 @@
   if(row.warmup||row.isWarmup||/^(skipped|missed)$/i.test(row.status||''))return [];
   if(row.fatigueCardio)return duration(row).seconds>0?[{...row,setDetails:undefined}]:[];
   if(row.conditioning)return [];
-  if(Array.isArray(row.setDetails)&&row.setDetails.length)return A.workingSetDetails(row).map(s=>{const logged=String(s.restSeconds??'').trim()!==''&&Number.isFinite(Number(s.restSeconds));return {...row,...s,reps:s.reps??row.reps,weight:String(s.weight??'').trim()?s.weight:row.weight,effectiveRpe:A.setEffortRpe(row,s,r=>Number(r.effectiveRpe)||A.effortRpe(r)),restSeconds:s.completedAt>0?0:row.restSeconds??90,restBeforeSeconds:logged?clamp(Number(s.restSeconds),0,3600):0,_detailRestBefore:logged,setDetails:undefined}});
+  const details=A.workingSetDetails(row);
+  if(details.length||Array.isArray(row.setDetails)&&row.setDetails.length)return details.map(s=>{const logged=String(s.restSeconds??'').trim()!==''&&Number.isFinite(Number(s.restSeconds));return {...row,...s,reps:s.reps??row.reps,weight:String(s.weight??'').trim()?s.weight:row.weight,effectiveRpe:A.setEffortRpe(row,s,r=>Number(r.effectiveRpe)||A.effortRpe(r)),restSeconds:s.completedAt>0?0:row.restSeconds??90,restBeforeSeconds:logged?clamp(Number(s.restSeconds),0,3600):0,_detailRestBefore:logged,setDetails:undefined}});
   if(duration(row).dose===0)return [];
   return Array.from({length:clamp(Math.round(Number(row.sets)||0),0,100)},()=>row);
  }

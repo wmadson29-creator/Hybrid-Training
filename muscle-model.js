@@ -91,6 +91,11 @@
    if(loaded)T([...fingerFlex,'flexorCarpiRadialis','flexorCarpiUlnaris']);
    if(definition.unilateral||/single.arm|single.leg|alternating|gorilla|renegade|split squat/.test(n))T(['quadratusLumborum',...brace]);
   }
+  if(!isCardio&&definition.regions&&typeof definition.regions==='object'){
+   for(const id of Object.keys(entries))delete entries[id];
+   for(const role of ['primary','secondary','stabilizer'])put(definition.regions[role]||[],role,1);
+   confidence='user-reviewed classification';specific=true;notes.push('Muscle roles were reviewed in the custom exercise definition.');
+  }
   const credits={},fatigue={},involvement={},roles={primary:[],secondary:[],stabilizers:[]};
   for(const [id,e]of Object.entries(entries)){roles[e.role==='stabilizer'?'stabilizers':e.role].push(id);credits[id]=isCardio?0:e.emphasis*(e.role==='primary'?1:e.role==='secondary'?.5:0);fatigue[id]=e.emphasis*(e.role==='primary'?1:e.role==='secondary'?.6:.3);involvement[id]=e.emphasis*(e.role==='primary'?1:e.role==='secondary'?.6:.4);}
   const result=deepFreeze({version:218,name,roles,credits,fatigue,involvement,vectors:{credits:normalized(credits),fatigue:normalized(fatigue),involvement:normalized(involvement)},functions:[...functions],evidence:[...evidence].map(k=>({key:k,url:source[k]})),confidence,specific,isCardio,notes});

@@ -29,23 +29,28 @@ function setupRealm(){
  self.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[clock||RealDate.now()]))}static now(){return clock||RealDate.now()}static parse(s){return RealDate.parse(s)}static UTC(...a){return RealDate.UTC(...a)}};
 }
 const apiSource=`window.__hybridForecastEngine={
+ modelChecks(){return window.__v36229ModelSelfChecks();},
  replace(snapshot,controls){state={...state,...snapshot,settings:{...defaults.settings,...snapshot.settings},logs:Array.isArray(snapshot.logs)?snapshot.logs:[]};providedControls=controls||{};window.__hybridRotationReady=true;utmInvalidateCaches();},
  longitudinal(date){return v36226LongitudinalData(date);},
  trends(date){return v36226TrendsData(date);},
  custom(input){return v36226BuildCustomPlan(input);},
+ additionalExercises(input){return v36229ComputeOptions(input);},
+ amrapBuilder(input){return v36182Generate(input.date,input.equipment,input.minutes,input.focus,input.allowed,input.variation,input.manual,input.overrideRecovery,input.planning);},
  cardio(input){return v36226CardioData(input);},
  builder(input){return input.scope?.gymAccessOverride?v36226WithGymAccess(input.date,()=>v36181Recommendation(input.key,input.mode,input)):v36181Recommendation(input.key,input.mode,input);},
  syncChoices(snapshot){state.settings.homeSecondaryChoiceV2=snapshot?.settings?.homeSecondaryChoiceV2||{};},
  snapshot(date,full=true){const d=parseLocalISO(date),gw=Math.max(1,trainingWeekForDate(d));if(date>localISO(new Date()))ensureRollingForecastRowsBefore(date);return withRollingForecastForDate(date,()=>{
  const session=expectedSession(dayNameFromDate(date),gw,date),programWeek=programPrescriptionWeek(date),pd=programPrescriptionDate(date),rec=v36119CanonicalOpenRecommendationForDate(date),rd=adaptiveReadiness(date),density=session==='EMOM'?v36167EMOMPlanForDate(date):session==='AMRAP'?v36182PlanForDate(date):null,
- rows=session.startsWith('KB ')?getKbPlan(session,programWeek,date):session==='Barbell Strength'?getTBPlan(programWeek,pd):session==='Generic Gym'?getGenericGymPlan(date):session==='Calisthenics'?getCalisthenicsPlan(date):density?.rows||[],conditioning=session==='Conditioning'?v36119CanonicalConditioningPlanForDate(date,dayNameFromDate(date),gw):null;
+ rows=session.startsWith('KB ')?getKbPlan(session,programWeek,date):session==='Barbell Strength'?getTBPlan(programWeek,date):session==='Generic Gym'?getGenericGymPlan(date):session==='Calisthenics'?getCalisthenicsPlan(date):session==='Strength-Endurance'?(v36229BasePrescription(date)?baseSEPlanForDate(date):adaptiveSEPlanForDate(date)):density?.rows||[],conditioning=session==='Conditioning'?v36119CanonicalConditioningPlanForDate(date,dayNameFromDate(date),gw):null;
  const completed=completedPrimaryGroupForDate(date),primary={completed,finalized:!!completed,session:completed?.session||session,plan:completed?v3677GroupActualPrimaryPlan(completed,completed.session,date):conditioning||rec?.plan||rows};
  return {date,session,programWeek,rows,primary,density,gymWorkout:session==='Generic Gym'?genericGymWorkoutFor(date):null,calWorkout:session==='Calisthenics'?calWorkoutForDate(date):null,conditioning,recommendation:rec,readiness:rd,wearable:wearableRecoverySignals(date),...(full?{second:fullSecondWorkoutRecommendation(date),addon:smartDailyAddOnFor(session,date,rows),hybrid:hybridAdaptationState(date,{includeHistorical:false}),cadence:rollingCadencePortfolio(date),secondary:window.__v36123SecondaryMatrix?.calendarStatus(date,session),secondaryState:window.__v36123SecondaryMatrix?.state(date,session)}:{}),forecastCount:rollingForecastProjectionCache.rows.filter(r=>r.date<date).length};});},
+ historyRecovery(input){return {labels:v36229HistoryRecoveryLabels(input?.dates)};},
+ scheduleWindow(input){const rows=new Map();for(const anchor of input.anchors)for(const row of v36152ScheduleSnapshot(anchor))rows.set(row.date,row);return [...rows.values()].sort((a,b)=>a.date.localeCompare(b.date));},
  recovery(date){const dates=Object.keys(state.dailyRecovery||{}).sort().reverse().slice(0,21);if(!dates.includes(date))dates.push(date);return {date,text:recoveryAnalysisText(date),signals:Object.fromEntries(dates.map(d=>[d,wearableRecoverySignals(d)]))};},
  analysis(date){return {date,weak:weakLinkDiagnostics(date),plateau:plateauDiagnostics(date),asymmetry:asymmetryDiagnostics(date),missing:missingStimulusDiagnostics(date),cardio:cardioDoseGuidance(date),quality:dataQualityWarnings(date),conditioning:conditioningFitnessPortfolio(date)};}
 };`;
 async function initialize(){
- setupRealm();const response=await fetch('index.html?v=36.228');if(!response.ok)throw Error('Forecast model source unavailable');const html=await response.text();if(!html.includes('HYBRID_APP_BUILD="36.228"'))throw Error('Forecast model version does not match this app. Reload to update.');for(const m of html.matchAll(/\bid=["']([A-Za-z_$][\w$]*)["']/g))if(!(m[1] in self))self[m[1]]=element(m[1]);
+ setupRealm();const response=await fetch('index.html?v=36.230');if(!response.ok)throw Error('Forecast model source unavailable');const html=await response.text();if(!html.includes('HYBRID_APP_BUILD="36.230"'))throw Error('Forecast model version does not match this app. Reload to update.');for(const m of html.matchAll(/\bid=["']([A-Za-z_$][\w$]*)["']/g))if(!(m[1] in self))self[m[1]]=element(m[1]);
  const head=html.split('</head>')[0],scripts=[...head.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m=>m[1]);for(const src of scripts)importScripts(src);
  let source=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('window.HybridCore=Object.seal({'));if(!source)throw Error('Forecast model bridge unavailable');
  source=source.replace(/\/\* BEGIN COMPLETION WORKFLOWS \*\/[\s\S]*?\/\* END COMPLETION WORKFLOWS \*\//,'');
@@ -54,11 +59,17 @@ async function initialize(){
  source=source.replace('window.HybridCore=Object.seal({',apiSource+'\nwindow.HybridCore=Object.seal({');
  (0,eval)(source);engineReady=true;
 }
+function scheduleChange(input){
+ if(!Array.isArray(input?.anchors)||!input.anchors.length||input.anchors.length>2||!input.before?.state||!input.after?.state)throw Error('Invalid schedule comparison.');
+ const result={};clock=Number(input.before.now)||clock;
+ try{for(const phase of ['before','after']){const snapshot=input[phase];providedControls=snapshot.controls||{};providedWorkspace=snapshot.workspace||null;providedActive=snapshot.activeWorkout||null;self.__hybridForecastEngine.replace(snapshot.state,providedControls);self.__hybridForecastEngine.syncChoices(snapshot.state);result[phase]=self.__hybridForecastEngine.scheduleWindow(input);}return result;}
+ finally{lastRevision=null;}
+}
 self.onmessage=async event=>{const m=event.data||{};try{
  clock=Number(m.now)||RealDate.now();seedState=m.state||seedState;providedControls=m.controls||providedControls;providedWorkspace=m.workspace||null;providedActive=m.activeWorkout||null;
  if(!engineReady){if(!initPromise)initPromise=initialize();await initPromise;}
  if(lastRevision!==m.revision){self.__hybridForecastEngine.replace(m.state,m.controls);lastRevision=m.revision;}
  self.__hybridForecastEngine.syncChoices(m.state);
- const value=m.type==='cardio'?self.__hybridForecastEngine.cardio(m.input):m.type==='longitudinal'?self.__hybridForecastEngine.longitudinal(m.date):m.type==='trends'?self.__hybridForecastEngine.trends(m.date):m.type==='custom'?self.__hybridForecastEngine.custom(m.input):m.type==='builder'?self.__hybridForecastEngine.builder(m.input):m.type==='analysis'?self.__hybridForecastEngine.analysis(m.date):m.type==='recovery'?self.__hybridForecastEngine.recovery(m.date):self.__hybridForecastEngine.snapshot(m.date,m.type!=='calendar');
- self.postMessage({id:m.id,revision:m.revision,build:'36.228',type:'result',value:JSON.parse(JSON.stringify(value))});
- }catch(error){self.postMessage({id:m.id,revision:m.revision,build:'36.228',type:'error',message:String(error?.message||error),stack:error?.stack||''});}};
+ const value=m.type==='schedule-change'?scheduleChange(m.input):m.type==='history-recovery'?self.__hybridForecastEngine.historyRecovery(m.input):m.type==='self-check'?self.__hybridForecastEngine.modelChecks():m.type==='additional-exercises'?self.__hybridForecastEngine.additionalExercises(m.input):m.type==='amrap-builder'?self.__hybridForecastEngine.amrapBuilder(m.input):m.type==='cardio'?self.__hybridForecastEngine.cardio(m.input):m.type==='longitudinal'?self.__hybridForecastEngine.longitudinal(m.date):m.type==='trends'?self.__hybridForecastEngine.trends(m.date):m.type==='custom'?self.__hybridForecastEngine.custom(m.input):m.type==='builder'?self.__hybridForecastEngine.builder(m.input):m.type==='analysis'?self.__hybridForecastEngine.analysis(m.date):m.type==='recovery'?self.__hybridForecastEngine.recovery(m.date):self.__hybridForecastEngine.snapshot(m.date,m.type!=='calendar');
+ self.postMessage({id:m.id,revision:m.revision,build:'36.230',type:'result',value:JSON.parse(JSON.stringify(value))});
+ }catch(error){self.postMessage({id:m.id,revision:m.revision,build:'36.230',type:'error',message:String(error?.message||error),stack:error?.stack||''});}};

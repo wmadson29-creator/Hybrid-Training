@@ -17,9 +17,23 @@
     const match=text.replace(/\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b/g,s=>s.replace(/,/g,'')).replace(/(\d),(\d)/g,'$1.$2').match(/-?\d+(?:\.\d+)?/);
     return remember(numberCache,text,match?Number(match[0]):0);
   };
+  function repetitionSeries(value){
+    let text=String(value??'').trim(),expected=0;
+    const prefix=text.match(/^(\d+)\s*[×x]\s*(.+)$/i);
+    if(prefix){expected=Number(prefix[1]);text=prefix[2].trim();}
+    const parts=text.split(/\s*[,;]\s*/);
+    if(parts.length===1&&!expected)return null;
+    const suffix=text.match(/\s*(?:(?:sec(?:onds?)?|min(?:utes?)?)\b)?\s*(?:(?:\/|per|each)\s*(?:side|leg|arm))?\s*$/i)?.[0]?.trim()||'';
+    if(parts.some(part=>!/^\d+(?:\.\d+)?(?::\d{2})?\s*(?:(?:sec(?:onds?)?|min(?:utes?)?)\b)?\s*(?:(?:\/|per|each)\s*(?:side|leg|arm))?$/i.test(part)))return null;
+    const values=parts.map(part=>/\bsec|\bmin|\/|\bper\b|\beach\b/i.test(part)||!suffix?part:part+' '+suffix);
+    if(values.length===1&&expected>0&&expected<=100)return Array.from({length:expected},()=>values[0]);
+    return values;
+  }
   const averageNumbers=value=>{
     const text=String(value??'');if(repCache.has(text))return repCache.get(text);if(/^\s*-/.test(text))return remember(repCache,text,0);const clock=text.trim().match(/^(\d+):(\d{2})(?:\s*(?:\/|per|each)\s*(?:side|leg|arm))?$/i);
     if(clock)return remember(repCache,text,Number(clock[1])*60+Number(clock[2]));
+    const series=repetitionSeries(text);
+    if(series?.length)return remember(repCache,text,series.reduce((sum,part)=>sum+averageNumbers(part),0)/series.length);
     const values=(text.match(/\d+(?:\.\d+)?/g)||[]).map(Number).filter(Number.isFinite);
     if(!values.length)return remember(repCache,text,0);
     return remember(repCache,text,(values.length>1?(values[0]+values[1])/2:values[0])*(/\bmin(?:ute)?s?\b/i.test(text)?60:1));
@@ -36,7 +50,21 @@
     return amount>0||number(set.weight)>0||number(set.rpe)>0||number(set.completedAt)>0;
   }
   function workingSetDetails(row){
-    return Array.isArray(row?.setDetails)?row.setDetails.filter(set=>workingSet(set,row)).map(set=>({...set,weight:String(set.weight??'').trim()?set.weight:row.weight})):[];
+    if(Array.isArray(row?.setDetails)&&row.setDetails.length){
+      const markedPartial=/^partial$/i.test(String(row.status||''))&&row.setDetails.some(set=>Number(set.completedAt)>0);
+      return row.setDetails.filter(set=>(!markedPartial||Number(set.completedAt)>0)&&workingSet(set,row)).map(set=>({...set,reps:set.reps??row.reps,weight:String(set.weight??'').trim()?set.weight:row.weight}));
+    }
+    if(nonWorking(row)||explicitZero(row?.sets))return [];
+    const series=repetitionSeries(row?.reps);if(!series?.length)return [];
+    // A comma in a load can be a decimal separator. Only split load lists with
+    // explicit separators (a semicolon, whitespace after comma, or repeated units).
+    const text=String(row?.weight??''),weights=/;|,\s+|(?:kg|lb[s]?)\s*,/i.test(text)?text.split(/\s*[,;]\s*/):[];
+    return series.map((reps,index)=>({reps,weight:weights.length===series.length?weights[index]:row.weight,derived:true})).filter(set=>workingSet(set,row));
+  }
+  function partialSetRecord(row){
+    if(!/^partial$/i.test(String(row?.status||''))||!row.setDetails?.some(set=>Number(set.completedAt)>0))return row;
+    const setDetails=workingSetDetails(row),reps=setDetails.map(set=>String(set.reps)),weights=setDetails.map(set=>String(set.weight||'')),same=values=>new Set(values).size===1;
+    return {...row,setDetails,sets:String(setDetails.length),reps:reps.length?(same(reps)?reps[0]:reps.join(', ')):'0',weight:weights.length?(same(weights)?weights[0]:weights.join('; ')):''};
   }
   function noPerformedWork(row){
     if(nonWorking(row))return true;
@@ -163,7 +191,7 @@
   function actualSets(row){
     if(noPerformedWork(row))return 0;
     const details=validSetDetails(row);
-    return Array.isArray(row?.setDetails)&&row.setDetails.length?details.length:Math.max(0,number(row?.sets));
+    return details.length||Array.isArray(row?.setDetails)&&row.setDetails.length?details.length:Math.max(0,number(row?.sets));
   }
 
   function actualReps(row){
@@ -236,14 +264,14 @@
     if(!actualStrengthExists(row))return null;
     const setsA=actualSets(row),setsP=Math.max(0,number(row?.modelPlannedSets));
     if(!(setsA>0&&setsP>0))return null;
-    const repsA=actualReps(row),repsP=averageNumbers(row?.modelPlannedReps),loadA=loadPounds(row?.weight,row?.loadUnit),loadP=loadPounds(row?.modelPlannedWeight,row?.loadUnit),assist=/(?:assisted|assistance)/i.test(String(row?.exercise||''));
+    const repsA=actualReps(row),repsP=averageNumbers(row?.modelPlannedReps),loadA=loadPounds(row?.weight,row?.loadUnit),loadP=loadPounds(row?.modelPlannedWeight,row?.loadUnit),assist=row?.assistanceLoad===true||/(?:assisted|assistance)/i.test(String(row?.exercise||''));
     const repFactor=reps=>reps>0&&repsP>0?Math.pow(clamp(reps/repsP,.35,2.5),.45):1;
     const loadFactor=load=>{
       const ratio=assist?(load===0&&loadP===0?1:Math.max(1,loadP)/Math.max(1,load)):load>0&&loadP>0?load/loadP:1;
       return Math.pow(clamp(ratio,.35,2.5),.35);
     };
-    const details=validSetDetails(row);
-    let ratio=details.length?details.reduce((sum,set)=>sum+repFactor(averageNumbers(set.reps??row.reps))*loadFactor(loadPounds(set.weight??row.weight,row?.loadUnit)),0)/setsP:setsA/setsP*repFactor(repsA)*loadFactor(loadA);
+    const details=validSetDetails(row),plannedSeries=repetitionSeries(row?.modelPlannedReps),plannedDose=plannedSeries?.length===setsP?plannedSeries.reduce((sum,reps)=>sum+repFactor(averageNumbers(reps)),0):setsP;
+    let ratio=details.length?details.reduce((sum,set)=>sum+repFactor(averageNumbers(set.reps??row.reps))*loadFactor(loadPounds(set.weight??row.weight,row?.loadUnit)),0)/plannedDose:setsA/setsP*repFactor(repsA)*loadFactor(loadA);
     if(status(row)==='partial'&&!explicitActualDose(row))ratio*=.62;
     return clamp(ratio,.05,3);
   }
@@ -293,5 +321,5 @@
     return {version:3,rows:profiles.length,profiles,ratio:ratio===null?null:Math.round(ratio*1000)/1000,relation,response,cardioMinutes:Math.round(cardioMinutes*10)/10,strengthSets:Math.round(strengthSets*10)/10,doseWeight:Math.round(doseWeight*100)/100,avgRpe:Math.round(avgRpe*10)/10};
   }
 
-  return {parsePlannedMinutes,isCardioRow,actualMinutes,plannedMinutes,structuredActualDoseExists,plannedStructureExists,explicitActualDose,completionFactor,effortBand,rirEligible,rirRpe,effortRpe,setEffortRpe,workingEffortRpe,responseQuality,rowRole,rowProfile,sessionProfile,loadPounds,loadKilograms,repQuantity:averageNumbers,workingSetDetails,noPerformedWork,predictionUnestimated};
+  return {parsePlannedMinutes,isCardioRow,actualMinutes,plannedMinutes,structuredActualDoseExists,plannedStructureExists,explicitActualDose,completionFactor,effortBand,rirEligible,rirRpe,effortRpe,setEffortRpe,workingEffortRpe,responseQuality,rowRole,rowProfile,sessionProfile,loadPounds,loadKilograms,repQuantity:averageNumbers,repetitionSeries,workingSetDetails,partialSetRecord,noPerformedWork,predictionUnestimated};
 });

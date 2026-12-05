@@ -140,5 +140,13 @@
   return {sets,reps:amount+(timed?' sec':'')+(def.side?'/side':''),amount,timed,progression:earned&&!limited&&amount>n?'earned':bad?'easier':last?'consolidate':'starting',reason:bad?'Recent difficulty calls for an easier variation or a shorter repeatable effort.':last?amount>=def.high&&earned?'The current duration/rep window is owned; progress suitable leverage or a harder accessible variation instead of extending it indefinitely.':'Repeatable direct core performance controls progression; a short old finisher is not treated as a fitness ceiling.':'Start with multiple controlled working sets; progress duration/reps before leverage or load.'};
  }
  function tempo(name){return /swing to press/i.test(name)?8:/renegade row/i.test(name)?4:/pause.*squat/i.test(name)?5:/half turkish get-up/i.test(name)?20:/turkish get-up/i.test(name)?35:/windmill|overhead.*sit.up/i.test(name)?6:/pull-through|reach and pull/i.test(name)?4:/clean.*press|thruster/i.test(name)?5:/gunslinger|corkscrew/i.test(name)?3:/swing/i.test(name)?2:3;}
- return Object.freeze({catalog,core,accessories,recipe,choose,coreTarget,tempo,focus,programFocus});
+ function guide(name){
+  const ex=catalog.find(x=>x.name===name);if(!ex||!ex.skill&&!/somersault|swing to press|gunslinger|corkscrew/i.test(name))return null;
+  const label=x=>String(x).replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase();
+  return {kind:'specific',setup:'Use the bell count, stance and support described for this exact variation. Review its linked demonstration when provided.',motion:ex.note,
+   cues:['Keep the described setup and movement sequence.','Assess the practice load separately.','Finish before position, grip or balance deteriorates.'],
+   muscles:'Library primary roles: '+ex.primaryMuscles.map(label).join(' • ')+(ex.secondaryMuscles.length?'. Assisting roles: '+ex.secondaryMuscles.map(label).join(' • '):'')+'.',
+   mistakes:['Skipping the described setup or learning progression.','Transferring a familiar exercise’s load directly to this variation.','Continuing after grip, balance or position changes.']};
+ }
+ return Object.freeze({catalog,core,accessories,recipe,choose,coreTarget,tempo,focus,programFocus,guide});
 });

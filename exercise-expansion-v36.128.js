@@ -49,7 +49,7 @@
     g('Cable Hip Flexion','Cable','hip_accessory',15,'single',['quads','core'],['adductors','glutes'],['Hanging Knee Raise','Step-Up','Multi-Hip Machine'],'Cable resisted hip flexion; use a stable pelvis and log each side.',{unilateral:true}),
     g('Single-Arm Lat Pulldown','Cable','vertical_pull',35,'single',['lats'],['upperBack','biceps','grip','core'],['Lat Pulldown','Neutral-Grip Lat Pulldown','Single-Arm Cable Row'],'Unilateral vertical pull. Keep the torso quiet and use direct left/right history instead of converting the load to a bilateral pulldown.',{unilateral:true}),
     g('Wide-Grip Lat Pulldown','Cable','vertical_pull',80,'total',['lats','upperBack'],['biceps','grip'],['Lat Pulldown','Pull-Up','Neutral-Grip Lat Pulldown'],'Pronated wide-grip pulldown. It remains a vertical-pull variant; grip width is not treated as automatically superior for lat recruitment.'),
-    g("Cable Lat Pulldown","Cable","vertical_pull",70,"total",["lats","upperBack"],["biceps","grip"],["Lat Pulldown","Lat Pulldown Machine","Plate-Loaded Lat Pulldown"],"Bilateral pulldown using one cable/stack. Log its displayed setting, not a pulley-ratio conversion.",{"unilateral":false,"defaultAvailable":false,"increment":5,"resistanceKind":"cable"}),
+    g("Cable Lat Pulldown","Cable","vertical_pull",70,"total",["lats","upperBack"],["biceps","grip"],["Lat Pulldown","Lat Pulldown Machine","Plate-Loaded Lat Pulldown"],"Bilateral pulldown using one cable/stack. Log its displayed setting, not a pulley-ratio conversion.",{"unilateral":false,"defaultAvailable":true,"increment":5,"resistanceKind":"cable","aliases":["Cable Lat Pull Down","Cable Lat Pull-down","CableLatPulldown","Cable Lat Pulldown Machine"]}),
     g("Neutral-Grip Cable Lat Pulldown","Cable","vertical_pull",70,"total",["lats","upperBack"],["biceps","grip"],["Lat Pulldown","Cable Lat Pulldown","Lat Pulldown Machine","Plate-Loaded Lat Pulldown"],"Neutral-grip bilateral cable pulldown using one stack; keep the attachment and machine consistent.",{"unilateral":false,"defaultAvailable":false,"increment":5,"resistanceKind":"cable"}),
     g("Lat Pulldown Machine","Machine","vertical_pull",70,"total",["lats","upperBack"],["biceps","grip"],["Lat Pulldown","Cable Lat Pulldown","Plate-Loaded Lat Pulldown"],"Selectorized guided-arm lat pulldown. Log the displayed stack setting separately from a cable station or plate-loaded pulldown.",{"unilateral":false,"defaultAvailable":false,"increment":5,"resistanceKind":"selectorized"}),
     g("Neutral-Grip Lat Pulldown Machine","Machine","vertical_pull",70,"total",["lats","upperBack"],["biceps","grip"],["Lat Pulldown","Cable Lat Pulldown","Lat Pulldown Machine","Plate-Loaded Lat Pulldown"],"Neutral-grip selectorized guided-arm pulldown; log the displayed stack setting for this machine.",{"unilateral":false,"defaultAvailable":false,"increment":5,"resistanceKind":"selectorized"}),
@@ -4332,7 +4332,9 @@
     const n=String(ex.name||'').toLowerCase(),mapped=kind==='kettlebell'?({press:/floor press/.test(n)?'chest_press':'shoulder_press',pull:'horizontal_pull',carry:'core',stability:'core',clean:'hinge',ballistic:'hinge',accessory:'core'}[ex.family]||ex.family):ex.family,
       family=ex.anatomyFamily||mapped,f=familyProfiles[family]||familyProfiles.core,
       primary=[...(ex.primaryMuscles?.length?ex.primaryMuscles:f.primary)],assist=[...(ex.secondaryMuscles||f.assist)].filter(x=>!primary.includes(x)),stabilizers=new Set(),variants=[f.variants],sources=[kind==='kettlebell'?'aceKB':/band|cable/.test(n)?'aceBands':'ace','variation'];
+    const circularSkill=kind==='kettlebell'&&/helicopter|side-to-side swing|figure eight to goblet catch/.test(n);
     let detail=f.detail,action=f.action;
+    if(circularSkill){action=ex.note;detail='Library primary roles: '+primary.join(', ')+(assist.length?'; assisting roles: '+assist.join(', '):'')+'. Control and loading depend on the exact demonstrated variation.';variants.splice(0,variants.length,'This is a kettlebell coordination skill. Ordinary trunk flexion, planks and pressing progressions do not describe its bell path. Assess technique and practice load independently; exact performance has priority over general muscle overlap.');}
     if(/wrist|forearm|wrist roller/.test(n)){primary.splice(0,primary.length,'grip');assist.splice(0);action=/reverse|extension/.test(n)?'Wrist extension with supported forearms.':'Wrist flexion/extension or grip endurance as named.';detail='Forearm wrist flexors/extensors or finger flexors provide the direct work. This is not a direct biceps-strength measurement.';variants.splice(0,variants.length,'Flexion, extension and grip endurance are separate tasks; do not transfer curl load directly to a wrist exercise.');}
     if(/external rotation|internal rotation|arm bar|halo|figure eight|hip airplane|cobra|y-t-w/.test(n))variants.push('Control/mobility skill: load, leverage and range are bounded by technique. Do not interpret completion as evidence of maximal compound strength.');
     if(/external rotation|internal rotation/.test(n)){primary.splice(0,primary.length,'shoulders');assist.splice(0);detail=/external/.test(n)?'Infraspinatus and teres minor externally rotate the shoulder; scapular muscles stabilize.':'Subscapularis contributes to shoulder internal rotation; pectoralis major, latissimus dorsi and teres major can assist depending on position.';action='Glenohumeral '+(/external/.test(n)?'external':'internal')+' rotation with a stable supported elbow.';}
@@ -4367,6 +4369,7 @@
     if(/press|raise|row|pull|hold|hang|ring/.test(n))stabilizers.add('shoulders');
     if(unilateral&&/squat|lunge|leg|step|hip/.test(n))stabilizers.add('glutes');
     let regressions=f.regress.slice(),progressions=f.progress.slice();
+    if(circularSkill){regressions=/helicopter/.test(n)?['Kettlebell Side-to-Side Swing']:/goblet catch/.test(n)?['Kettlebell Figure Eight']:[];progressions=/side-to-side swing/.test(n)?['Kettlebell Helicopter']:[];}
     if(/wrist|forearm|wrist roller/.test(n)){regressions=/reverse/.test(n)?['Band Reverse Wrist Curl','Dumbbell Reverse Wrist Curl']:['Band Wrist Curl','Dumbbell Wrist Curl'];progressions=/reverse/.test(n)?['Dumbbell Reverse Wrist Curl','Cable Reverse Wrist Curl','Barbell Reverse Wrist Curl']:['Dumbbell Wrist Curl','Barbell Forearm Curl','Forearm Curl Machine']}
     if(/external rotation/.test(n)){regressions=['Band External Rotation','Cable External Rotation'];progressions=['Cable External Rotation','Machine Shoulder External Rotation']}
     if(/internal rotation/.test(n)){regressions=['Band Internal Rotation','Cable Internal Rotation'];progressions=['Cable Internal Rotation','Band Internal Rotation']}
@@ -4377,7 +4380,7 @@
     if(/tibialis|dorsiflexion/.test(n)){regressions=['Band Ankle Dorsiflexion','Tibialis Raise'];progressions=['Tibialis Raise','Tibialis Raise Machine']}
     if(/pullover|straight-arm pulldown/.test(n)&&!/standing pullover/.test(n)){regressions=['Band Straight-Arm Pulldown','Straight-Arm Pulldown'];progressions=['Straight-Arm Pulldown','Machine Pullover','Dumbbell Pullover']}
     if(/bottom-up/.test(n)){regressions=['Single-Arm Strict Press','Kettlebell Front Rack Hold'];progressions=['Bottom-Up Kettlebell Hold','Bottom-Up Kettlebell Press','Half-Kneeling Bottom-Up Press']}
-    const fatigue=[...new Set([...primary,...assist,...stabilizers])],related=[...new Set(ex.related||[...f.regress,...f.progress])].filter(x=>x!==ex.name);
+    const fatigue=[...new Set([...primary,...assist,...stabilizers])],related=[...new Set(circularSkill?[...regressions,...progressions]:ex.related||[...f.regress,...f.progress])].filter(x=>x!==ex.name);
     return {version:1,reviewed:'2026-10-12',family,primary,assist,stabilizers:[...stabilizers].filter(x=>!primary.includes(x)&&!assist.includes(x)),muscleDetail:detail,jointAction:action,equipment,unilateral,doseUnit:hold?'seconds':'repetitions',resistance,logging,
       progression:band?'Progress controlled reps/range first, then change band or leverage in small steps; record the changed setup as distinct context.':hold?'Progress controlled hold duration inside the app window, then leverage/load; stop before position fails.':'Use the app prescription and exact performance history: controlled reps first, then the next available load or harder variation. Preserve manual targets.',
       variantNotes:variants,fatigueOverlap:fatigue,sequence:'Earlier hard work for '+primary.join(', ')+' can reduce later capacity. Shared assistance/grip/bracing also matters; later-set performance is not a fresh-capacity measurement.',
@@ -4402,7 +4405,7 @@
   for(const ex of [...gym,...kettlebells].filter(x=>/Shrug$/.test(x.name))){ex.related=['Dumbbell Shrug','Barbell Shrug','Cable Shrug','Machine Shrug'].filter(n=>n!==ex.name)}
   const searchAliases={kb:'kettlebell',kbs:'kettlebell',db:'dumbbell',dbs:'dumbbell',bb:'barbell',bw:'bodyweight',tubing:'band',elastic:'band',resistance:'band',pec:'chest',pecs:'chest',pectoral:'chest',pectorals:'chest',ab:'core',abs:'core',abdominal:'core',abdominals:'core',quad:'quads',quadriceps:'quads',hamstring:'hamstrings',glute:'glutes',butt:'glutes',delt:'shoulders',delts:'shoulders',deltoid:'shoulders',deltoids:'shoulders',tri:'tricep',triceps:'tricep',bi:'bicep',biceps:'bicep',lat:'lats',calf:'calves',bands:'band',rows:'row',presses:'press',machines:'machine',cables:'cable'};
   function normalizeSearch(value){
-    return String(value||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/pull[- ]?ups?/g,'pull up').replace(/push[- ]?ups?/g,'push up').replace(/pull[- ]?downs?/g,'pull down').replace(/rdl/g,'romanian deadlift').replace(/ohp/g,'overhead press').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).map(w=>searchAliases[w]||w).join(' ');
+    return String(value||'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/cable(?=lat|seated|row)/g,'cable ').replace(/latpull/g,'lat pull').replace(/pull[- ]?ups?/g,'pull up').replace(/push[- ]?ups?/g,'push up').replace(/pull[- ]?downs?/g,'pull down').replace(/rdl/g,'romanian deadlift').replace(/ohp/g,'overhead press').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).map(w=>searchAliases[w]||w).join(' ');
   }
   function oneEdit(a,b){
     if(a.length<4||b.length<4||Math.abs(a.length-b.length)>1)return false;
@@ -4410,7 +4413,7 @@
   }
   function searchScore(item,query){
     const q=normalizeSearch(query);if(!q)return 1;
-    const name=normalizeSearch(item.name||item),tags=normalizeSearch(item.tags||''),words=[...new Set((name+' '+tags).split(' '))],tokens=[...new Set(q.split(' '))];let score=0;
+    const name=normalizeSearch(item.name||item),tags=normalizeSearch([item.tags||'',...(item.aliases||[])].join(' ')),words=[...new Set((name+' '+tags).split(' '))],tokens=[...new Set(q.split(' '))];let score=0;
     for(const token of tokens){const inName=name.split(' ').some(w=>w===token||w.startsWith(token)),inTags=words.some(w=>w===token||w.startsWith(token));if(inName)score+=12;else if(inTags)score+=4;else if(words.some(w=>oneEdit(w,token)))score+=1;else return 0}
     return score+(name===q?100:name.includes(q)?30:0);
   }
@@ -4434,5 +4437,17 @@
   const machineVisuals=typeof require==='function'?require('./machine-context.js'):globalThis.HybridMachineContext;
   gym.forEach(ex=>{const mode=machineVisuals?.plateMode(ex);if(mode)ex.plateVisual=mode;});
 
-  return Object.freeze({version:6,kettlebells:Object.freeze(kettlebells),profile,enrichCatalogs,normalizeSearch,searchScore,gym:Object.freeze(gym),calisthenics:Object.freeze(calisthenics),validateCatalog});
+  const identityAliases={'seated cable row':'Cable Seated Row','cable seated row machine':'Cable Seated Row','cable row machine':'Cable Seated Row','cable lat pull down machine':'Cable Lat Pulldown'};
+  const identityIndexes=new WeakMap(),emptyCatalog=[];
+  function canonicalName(value,catalog=emptyCatalog){
+    let index=identityIndexes.get(catalog);
+    if(!index||index.size!==catalog.length){
+     const names=new Set(),keys=new Map();for(const ex of [...catalog,...gym,...calisthenics,...kettlebells]){names.add(ex.name);for(const alias of [ex.name,...(ex.aliases||[])]){const key=normalizeSearch(alias);keys.set(key,keys.has(key)&&keys.get(key)!==ex.name?null:ex.name);}}
+     index={size:catalog.length,names,keys,answers:new Map()};identityIndexes.set(catalog,index);
+    }
+    const text=String(value||'').trim();if(index.names.has(text))return text;if(index.answers.has(text))return index.answers.get(text);
+    const key=normalizeSearch(text),alias=identityAliases[key],answer=alias&&index.names.has(alias)?alias:index.keys.get(key)||null;
+    if(index.answers.size>=5000)index.answers.clear();index.answers.set(text,answer);return answer;
+  }
+  return Object.freeze({version:7,kettlebells:Object.freeze(kettlebells),profile,enrichCatalogs,normalizeSearch,searchScore,canonicalName,gym:Object.freeze(gym),calisthenics:Object.freeze(calisthenics),validateCatalog});
 });

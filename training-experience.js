@@ -140,7 +140,7 @@ function installClarity226(){
  // Replace duplicate recommendation introductions with a single optional assistant.
  for(const [panelId,key]of [['logGuidedGymPanel','logGym'],['logGuidedCalPanel','logCal'],['logGuidedSEPanel','logSE'],['logGuidedKettlebellPanel','logKb'],['gymworkouts','gym'],['calisthenics','cal']]){
   const root=document.getElementById(panelId);if(!root)continue;cleanSteps(root);
-  const advice=$('.v36181-recommendation',root);if(advice){const old=key.startsWith('log')?$(':scope > .notice:not(.v36181-recommendation)',root):$('#'+(key==='gym'?'recommendGymWorkout':'recommendCalWorkout'),root)?.closest('.notice');if(old)old.classList.add('clarity-redundant');const d=detail('Suggest settings for me',[advice]);d.classList.add('clarity-suggestion');const mode=$('select',advice);if(mode)$('label',advice).textContent='What should the app choose?';}
+  const advice=$('.v36181-recommendation',root);if(advice){const old=key.startsWith('log')?$(':scope > .notice:not(.v36181-recommendation)',root):$('#'+(key==='gym'?'recommendGymWorkout':'recommendCalWorkout'),root)?.closest('.notice');if(old&&old!==advice&&!old.contains(advice))old.classList.add('clarity-redundant');const d=detail('Suggest settings for me',[advice]);d.classList.add('clarity-suggestion');const mode=$('select',advice);if(mode)$('label',advice).textContent='What should the app choose?';}
  }
  // The custom builder is a focused task, with one workout type control.
  const custom=$('#logGuidedBuilderDetails');if(custom){
@@ -194,6 +194,13 @@ function installClarity226(){
  for(const [id,label]of Object.entries({logResetGuidedBuilder:'Reset choices',logBuildGuidedWorkout:'Build workout',logGuidedSecondaryCancel:'Cancel',logRecommendAerobic:'Suggest a session',logRecommendSpeed:'Suggest a session',logRecommendGym:'Suggest settings',logRecommendCal:'Suggest settings',logRecommendSE:'Suggest settings',logRecommendKettlebell:'Suggest settings',kbFourSchedule:'Start circuit',armorSchedule:'Schedule cycle'})){const b=document.getElementById(id);if(b)b.textContent=label;}
  // One stable type select replaces the duplicate pill selector added by older UI.
  const type=$('#logGuidedBuilderType');if(type){type.setAttribute('aria-label','Workout type');type.closest('.field').classList.add('clarity-workout-type');}
+
+ // Compact equipment labels and the same time-first order in the dedicated builder.
+ const calGear=$('#calHasPullupBar')?.closest('.gym-step'),calBudget=stepFor('calDuration');
+ if(calGear&&calBudget)calGear.before(calBudget);
+ for(const [id,copy]of [['calHasPullupBar','Pull-up bar'],['calHasBands','Resistance bands'],['calHasLowRow','Low-row setup / rings'],['calHasDipBars','Dip bars'],['calHasAbWheel','Ab wheel'],['calHasBench','Stable bench / step']]){
+  const input=document.getElementById(id),label=input?.closest('label');if(label){const span=document.createElement('span');span.textContent=copy;label.replaceChildren(input,span);}
+ }
 }
 
  function boot(){installShell();installTraining();installInsights();installDashboard();installRecoveryLayout();installScreenHeaders();installSettings();installSearch();installReadableControls();installClarity226();document.addEventListener('click',e=>{const b=e.target.closest('[data-experience-view]');if(!b)return;e.preventDefault();$('#experienceSearchDialog')?.close();route(b.dataset.experienceView);if(b.closest('#mobileMoreSheet'))$('#mobileMoreClose')?.click();});activate($('.view.active')?.id||'dashboard');}

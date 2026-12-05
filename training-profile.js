@@ -36,7 +36,7 @@
   delete p.gymWorkoutHome;
   const starting=normalizeStartingLoads(v.startingLoads);p.startingLoads=starting.loads;
   const errors=starting.errors,total=p.strength+p.cardio+p.mobility,maxDoubles=options.maxDoubles??(p.doubleMode==='none'?0:p.doubleMode==='sometimes'?1:p.days),capacity=p.days+maxDoubles;
-  if(!total)errors.push('Choose at least one weekly session.');if(p.days>p.availableDays.length)errors.push('Choose enough available days for your weekly training days.');if(total>capacity)errors.push('Your session targets need more training days or permission for two workouts in a day.');if(p.strength&&!p.strengthTypes.length)errors.push('Choose at least one strength training type.');if(p.cardio&&!p.cardioTypes.length)errors.push('Choose at least one cardio type.');
+  if(!total)errors.push('Choose at least one weekly session.');if(p.days>p.availableDays.length)errors.push('Choose enough available days for your weekly training days.');if(total>capacity)errors.push('Reduce the weekly session targets, add training days, or allow two workouts in a day.');if(p.strength&&!p.strengthTypes.length)errors.push('Choose at least one strength training type.');if(p.cardio&&!p.cardioTypes.length)errors.push('Choose at least one cardio type.');
   if(p.strength&&p.homeEquipment.includes('dumbbells')&&!p.dumbbellWeights.length)errors.push('Add your home dumbbell weights, or remove dumbbells from home equipment.');if(p.strength&&p.homeEquipment.includes('kettlebells')&&!p.kettlebells.length)errors.push('Add your home kettlebell weights, or remove kettlebells from home equipment.');
   if(p.gymAccess==='no'&&!p.homeEquipment.some(k=>['dumbbells','barbell','machines','bands'].includes(k)))p.strengthTypes=[...new Set(p.strengthTypes.map(t=>['gym','barbell'].includes(t)?'calisthenics':t))];
   const eq=equipment(p);if(p.strengthTypes.includes('kettlebell')&&!p.kettlebells.length&&!gymEquipment(p).includes('kettlebells')&&p.strength)errors.push('Add the kettlebells you have, or choose a different strength type.');if(p.strengthTypes.includes('barbell')&&!eq.includes('barbell')&&p.strength)errors.push('Barbell training needs a barbell and plates.');if(p.strengthTypes.includes('homeGym')&&!homeResistance&&p.strength)errors.push('Choose your home resistance equipment, or use calisthenics.');if(p.strengthTypes.includes('gym')&&!eq.some(e=>['dumbbells','barbell','machines','bands'].includes(e))&&p.strength)errors.push('Choose the equipment for gym or dumbbell training.');
@@ -73,9 +73,19 @@
  }
  function weekPlan(value,start){const p=normalize(value,{validateSchedule:false}).profile,out=scheduleWeek(p,start);return out.entries.map(e=>p.startDate&&e.date<p.startDate?{...e,primary:null,secondary:null,rest:true}:e)}
 
+ function setupErrors(value,step){
+  if(step===1&&(!Array.isArray(value?.goals)||!value.goals.some(g=>Object.hasOwn(GOALS,g))))return ['Choose at least one training goal.'];
+  const weekly=new Set(['Choose at least one weekly session.','Choose enough available days for your weekly training days.','Reduce the weekly session targets, add training days, or allow two workouts in a day.']);
+  const types=new Set(['Choose at least one strength training type.','Choose at least one cardio type.']);
+  const errors=normalize(value,{validateSchedule:step>=5}).errors;
+  if(step===2)return errors.filter(e=>weekly.has(e));
+  if(step===3)return errors.filter(e=>types.has(e));
+  if(step===4)return errors.filter(e=>!weekly.has(e)&&!types.has(e)&&e!=='Add at least one weekly workout.');
+  return step>=5?errors:[];
+ }
  function strengthChoices(p){return Object.fromEntries(Object.entries(STRENGTH).filter(([k])=>k!==(hasGym(p)?'homeGym':'gym')||k==='homeGym'&&(p.strengthTypes?.includes('homeGym')||p.weeklySessions?.some(s=>s.type==='homeGym'))))}
  function session(job){return !job?'Recovery / Rest':job.kind==='mobility'?'Class / Activity':job.kind==='cardio'?(job.type==='circuits'?job.format||'EMOM':'Conditioning'):({calisthenics:'Calisthenics',gym:'Generic Gym',homeGym:'Home Gym',barbell:'Barbell Strength',kettlebell:'KB Heavy',se:'Strength-Endurance'})[job.type]||'Custom Workout'}
  function preset(key){const chosen=PRESETS[key]||PRESETS.balanced;return normalize({...clone(BASE),...chosen,progression:chosen.progression||'build'}).profile}
  function inspectStorage(storage){try{let saved;const primaryRaw=storage.getItem('hybridTrainingDashboardV4');try{saved=JSON.parse(primaryRaw||'null')}catch(__hybridComputeError){}if(saved?.settings?.trainingProfile?.mode==='personalized')return {fresh:false,personalized:true};let status;const setupRaw=storage.getItem(SETUP_KEY);try{status=JSON.parse(setupRaw||'null')}catch(__hybridComputeError){}if(status?.status==='pending')return {fresh:true,pending:status};if(status?.status==='complete')return {fresh:false};for(let i=0;i<storage.length;i++){const key=storage.key(i);if(/^hybridTraining/.test(key)&&![LANGUAGE_KEY,SETUP_KEY].includes(key))return {fresh:false}}return {fresh:true}}catch(__hybridComputeError){return {fresh:false,storageUnavailable:true}}}
- return Object.freeze({version:VERSION,SETUP_KEY,LANGUAGE_KEY,GYM_EQUIPMENT,GYM_KB_KG,hasGym,strengthChoices,gymEquipment,weightRange,dumbbellSetup,STARTING_EXERCISES,normalizeStartingLoads,startingLoad,STRENGTH,CARDIO,GOALS,EQUIPMENT,PRESETS,BASE,normalize,normalizeBell,equipment,bellSetup,weekPlan,scheduleWeek,makeSlots,venueEquipment,slotEquipment,typeAvailable,LOCATIONS,session,preset,hash,day,monday,validDate,inspectStorage});
+ return Object.freeze({version:VERSION,SETUP_KEY,LANGUAGE_KEY,GYM_EQUIPMENT,GYM_KB_KG,hasGym,strengthChoices,gymEquipment,weightRange,dumbbellSetup,STARTING_EXERCISES,normalizeStartingLoads,startingLoad,STRENGTH,CARDIO,GOALS,EQUIPMENT,PRESETS,BASE,normalize,setupErrors,normalizeBell,equipment,bellSetup,weekPlan,scheduleWeek,makeSlots,venueEquipment,slotEquipment,typeAvailable,LOCATIONS,session,preset,hash,day,monday,validDate,inspectStorage});
 });

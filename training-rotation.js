@@ -123,5 +123,27 @@
  }
  function reviews(value,{strict=false}={}){if(value==null)return {};if(typeof value!=='object'||Array.isArray(value)||Object.keys(value).length>1200){if(strict)throw Error('Invalid program reviews.');return {};}const out={};for(const [key,r]of Object.entries(value)){if(!/^[-\w]{1,100}\|\d{1,4}$/.test(key)||!r||!/^[-\w]{1,100}$/.test(r.cycleId)||!Number.isInteger(r.block)||r.block<0||r.block>9999||!['continue','switch','end'].includes(r.choice)){if(strict)throw Error('Invalid program review.');continue;}const loads={};for(const [slot,kg]of Object.entries(r.loads||{})){if(!/^[0-6]$/.test(slot)||!Number.isFinite(kg)||kg<3.5||kg>32){if(strict)throw Error('Invalid next-block bell setting.');continue;}loads[slot]=kg;}out[key]={cycleId:r.cycleId,block:r.block,nextBlock:r.block+1,choice:r.choice,reviewedAt:Math.max(0,Number(r.reviewedAt)||0),loads};}return out;}
  function metadata(value){let v=value;if(typeof v==='string'){try{v=JSON.parse(v)}catch(__hybridComputeError){return null;}}if(v?.version!==1||!PROGRAMS[v.mode]||!/^[-\w]{1,100}$/.test(v.cycleId||'')||!valid(v.date)||!['sets','circuit','complex','rep-target'].includes(v.format)||!Number.isInteger(v.week)||v.week<1||v.week>3||!Array.isArray(v.setReps)||!v.setReps.length||v.setReps.length>40||v.setReps.some(n=>!Number.isInteger(n)||n<1||n>40))return null;return {version:1,mode:v.mode,cycleId:v.cycleId,date:v.date,slot:Number.isInteger(v.slot)&&v.slot>=0&&v.slot<=6?v.slot:undefined,week:v.week,format:v.format,group:String(v.group||'').slice(0,160),setReps:v.setReps.slice(),totalReps:v.setReps.reduce((a,b)=>a+b,0),light:!!v.light,family:String(v.family||'').replace(/[^a-z-]/g,'').slice(0,30),goal:['conditioning','endurance','challenge'].includes(v.goal)?v.goal:'',restSeconds:Math.max(0,Math.min(300,Number(v.restSeconds)||0)),estimatedEffort:Math.max(0,Math.min(10,Number(v.estimatedEffort)||0))};}
- return Object.freeze({VERSION,PROGRAMS,labels,POOLS,SLOTS,valid,shift,diff,hash,normalize,context,schedule,select,format,repTargets,calibrate,transfer,reviews,metadata,isTgu,clone});
+ function formatGuide(rows=[]){
+  const blocks=[],groups=new Map();let circuit=0;
+  for(const row of rows){
+   const meta=metadata(row.rotatingPlan);if(!meta)continue;
+   const linked=meta.format==='complex'&&meta.group==='complex'||meta.format==='circuit'&&!!meta.group,key=linked?meta.format+'|'+meta.group:'sets';
+   let block=groups.get(key);if(!block){block={format:meta.format,linked,movements:[]};groups.set(key,block);blocks.push(block);}
+   const reps=meta.setReps,uniform=reps.every(n=>n===reps[0]),side=row.perSide?' per side':'',total=meta.totalReps+' reps'+side;
+   block.movements.push({name:String(row.exercise||''),weight:String(row.weight||''),rounds:reps.length,restSeconds:meta.restSeconds,total,dose:meta.format==='rep-target'?total+' total · '+(uniform?reps.length+' × '+reps[0]:reps.join(', '))+side:linked?(uniform?reps[0]+' reps'+side+' each round':reps.join(', ')+' reps'+side+' by round'):(uniform?reps.length+' × '+reps[0]:reps.length+' sets · '+reps.join(', '))+side});
+  }
+  for(const block of blocks){
+   const common=block.movements.every(m=>m.rounds===block.movements[0].rounds),rounds=common?block.movements[0].rounds:null;
+   if(block.linked&&block.movements.length>1){
+    block.title=(block.format==='complex'?'Linked complex':'Circuit '+(++circuit))+(rounds?' · '+rounds+' rounds':' · listed sets');
+    block.instructions=block.format==='complex'?'Do one set of each movement below in order without parking the bells. Rest '+block.movements.at(-1).restSeconds+' seconds after the last movement, then repeat.':'Do one set of each movement below in order. Rest '+[...new Set(block.movements.map(m=>m.restSeconds))].join(' / ')+' seconds between efforts, then repeat the block.';
+    if(!common)block.instructions+=' Stop each movement after its listed number of sets.';
+   }else{
+    block.title=block.format==='rep-target'?'Rep targets':'Working sets';block.instructions=block.format==='rep-target'?'Accumulate these targets in the listed manageable sets. Log only work you perform.':'Complete the listed sets for each movement; rest as shown.';
+    for(const movement of block.movements)if(block.linked){movement.dose=movement.rounds+' sets · '+movement.dose.replace(' each round',' per set');}
+   }
+  }
+  return blocks;
+ }
+ return Object.freeze({VERSION,PROGRAMS,labels,POOLS,SLOTS,valid,shift,diff,hash,normalize,context,schedule,select,format,repTargets,calibrate,transfer,reviews,metadata,formatGuide,isTgu,clone});
 });
