@@ -314,7 +314,7 @@
    // A known first strength lift can anchor progression. Accessories rotate among
    // near-equivalent choices; variety never overrides a large recovery penalty.
    const anchor=kind==='gym'&&!prior.length&&(last||p.startingLoads.some(r=>r.exercise===ex.name))?10:0,reference=p.startingLoads.some(r=>r.exercise===ex.name)?3:0,recency=age<=7?6:age<=14?3:0,rotation=(P.hash(d+'|'+job.sessionRole+'|'+job.ordinal+'|'+ex.name)%1000)/250;
-   const quality=kind==='gym'?bridge.gymSelectionPriority(ex)*.6:kind==='calisthenics'?Math.min(10,bridge.calEvidencePriority(ex))*.4:0;return [{ex,slot,score:model.value*4+quality+anchor+reference-recency-overlap*1.5+rotation-(slots.has(slot)?12:0)}];
+   const quality=kind==='gym'?bridge.gymSelectionPriority(ex)*.6:kind==='calisthenics'?Math.min(10,bridge.calEvidencePriority(ex))*.4:0;return [{ex,slot,score:window.HybridTrainingQuality.selectionScore(ex.name,model.value*4+quality+anchor+reference-recency-overlap*1.5+rotation-(slots.has(slot)?12:0))}];
   }).sort((a,b)=>b.score-a.score||a.ex.name.localeCompare(b.ex.name));
   return (scored.find(c=>!slots.has(c.slot))||scored[0])?.ex||null;
  }
@@ -496,14 +496,14 @@ Object.assign(window.HybridPolish,{"One extra plate per side keeps more of the s
 
 Object.assign(window.HybridPolish,{"Kettlebell Gorilla High Pull":"Naprzemienne wysokie podciąganie kettlebell w pozycji goryla"});
 
-// Readable mobile setup labels (36.230).
+// Readable mobile setup labels (36.231).
 Object.assign(window.HybridPolish,{"Choose at least one training goal.": "Wybierz co najmniej jeden cel treningowy.", "Recommend my week": "Zaplanuj mój tydzień", "Plan sessions myself": "Ułożę własne treningi", "Recommend activity": "Dobierz aktywność", "Bodyweight": "Masa ciała", "Home gym": "Domowa siłownia", "Strength endurance": "Wytrzymałość siłowa", "Timed circuits": "Obwody na czas", "First workout": "Pierwszy trening", "Second workout": "Drugi trening", "Use location gear": "Sprzęt w tym miejscu", "Choose session gear": "Wybierz sprzęt", "All listed bells": "Wszystkie kettlebell", "Choose bells": "Wybierz kettlebell", "Maintain comfort": "Utrzymuj komfort", "Build gradually": "Stopniowy postęp", "New / returning": "Początkujący / powrót", "Consistent training": "Regularny trening", "No gym access": "Bez siłowni", "Gym access": "Dostęp do siłowni", "One per day": "Jeden dziennie", "Sometimes · 1 day/wk": "Czasem · 1 dzień/tydz.", "Yes, within targets": "Tak, w ramach celów", "Spread across week": "Rozłóż na tydzień", "Run / walk intervals": "Bieg / marsz", "No extra core": "Bez ćwiczeń tułowia", "Add core finisher": "Dodaj ćwiczenia tułowia", "Gradual targets increase when your recovery and recorded workouts support it. Maintain comfort keeps progression optional.": "Cele rosną stopniowo, gdy pozwalają na to regeneracja i zapisane wyniki. Utrzymanie komfortu nie wymaga zwiększania obciążeń."});
 
 Object.assign(window.HybridPolish,{"Update timing": "Zapisz czas", "Enter a whole number of minutes from 0 to 1,440, or leave duration blank.": "Wpisz całkowitą liczbę minut od 0 do 1440 albo pozostaw czas pusty.", "Enter a valid start time, or leave it blank.": "Wpisz poprawną godzinę rozpoczęcia albo pozostaw ją pustą.", "No upcoming or recent classes scheduled.": "Brak zaplanowanych nadchodzących lub niedawnych zajęć.", "No classes scheduled yet.": "Nie zaplanowano jeszcze zajęć."});
 
 Object.assign(window.HybridPolish,{"Unsaved changes · save this check-in to update your plan.":"Niezapisane zmiany · zapisz wpis, aby zaktualizować plan.","Earlier check-in saved. Current changes are unsaved; save again to update this day.":"Poprzedni wpis zapisano. Bieżące zmiany nie są zapisane; zapisz ponownie, aby zaktualizować ten dzień."});
 
-/* v36.230 concise density focus labels */
+/* v36.231 concise density focus labels */
 Object.assign(window.HybridPolish,{"Automatic focus":"Automatyczny priorytet","Push muscles":"Mięśnie wypychające","Pull muscles":"Mięśnie przyciągające"});
 
 Object.assign(window.HybridPolish,{"Overnight fasted": "Na czczo po nocy", "No calories for ≥3 h": "Bez kalorii od ≥3 godz.", "Ate within 3 h": "Posiłek w ciągu 3 godz.", "No exercise yet": "Przed ćwiczeniami", "Just before exercise": "Tuż przed ćwiczeniami", "Within 1 h after": "Do 1 godz. po", "1–3 h after": "1–3 godz. po", "More than 3 h after": "Ponad 3 godz. po", "Before food or fluids": "Przed jedzeniem i piciem", "Normal fluids": "Zwykłe nawodnienie", "Large drink recently": "Niedawno dużo płynów", "Thirsty / dehydrated": "Pragnienie / odwodnienie", "Fluids / hydration": "Płyny / nawodnienie", "Use as a mobility break.": "Przerwa na mobilność.", "Follow the routine on this screen.": "Wykonuj ćwiczenia pokazane na ekranie.", "Reference-quality comparison": "Porównanie wzorcowe"});
@@ -6803,17 +6803,17 @@ function fourRecipe(c){
 });
 
 ;
-/* exercise-relationships-v36.230.js */
+/* exercise-relationships-v36.231.js */
 /* Task relationships and provisional load priors. Ratios are app estimates,
    not measured strength equivalences. Actual task-specific history wins. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.HybridExerciseRelationships=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
- const VERSION=10,ALIASES=Object.freeze({'squat':'Barbell Back Squat','deadlift':'Barbell Deadlift'});
+ const VERSION=11,ALIASES=Object.freeze({'squat':'Barbell Back Squat','deadlift':'Barbell Deadlift'});
  const text=s=>String(s||'').toLowerCase().replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
  const canonical=name=>ALIASES[text(name)]||String(name||'').trim();
  const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
  function describe(name,definition={}){
-  name=definition.preserveIdentity?String(name||'').trim():canonical(name);const n=text(name),family=definition.family||'',equipment=String(definition.equipment||definition.kind||''),load=definition.load||'',machine=/machine|cable|smith|landmine|trap.?bar/.test(n+' '+equipment.toLowerCase())||['assist','per_side'].includes(load),bodyweight=load==='bodyweight'||/bodyweight|calisthenics/i.test(equipment),kb=/kettlebell/i.test(equipment)||definition.kind==='kb'||definition.defaultKg!=null,db=/dumbbell/i.test(equipment),barbell=/barbell/i.test(equipment)||/^(barbell |squat$|deadlift$)/.test(n),ballistic=!!definition.power||/\b(swing|snatch|clean|jerk|push press|thruster|ballistic|high pull|gunslinger|helicopter|corkscrew)\b/.test(n);
+  name=definition.preserveIdentity?String(name||'').trim():canonical(name);const n=text(name),family=definition.family||'',equipment=String(definition.equipment||definition.kind||''),load=definition.load||'',machine=/machine|cable|smith|landmine|trap.?bar/.test(n+' '+equipment.toLowerCase())||['assist','per_side'].includes(load),bodyweight=load==='bodyweight'||/bodyweight|calisthenics/i.test(equipment),kb=/kettlebell/i.test(equipment)||definition.kind==='kb'||definition.defaultKg!=null,db=/dumbbell/i.test(equipment),barbell=/barbell/i.test(equipment)||!equipment&&/^(barbell |squat$|deadlift$)/.test(n),ballistic=!!definition.power||/\b(swing|snatch|clean|jerk|push press|thruster|ballistic|high pull|gunslinger|helicopter|corkscrew)\b/.test(n);
   let task='',compound=false,reference=0,angle='neutral',grip='standard',support=/chest.supported|supported row|seated|lying|floor/.test(n)?'supported':'free';
   if(/bench press|floor press|chest press|crush press|push.up/.test(n)||family==='chest_press'){task='horizontal-press';compound=true;angle=/incline/.test(n)?'incline':/decline/.test(n)?'decline':/floor/.test(n)?'floor':'flat';}
   else if(/overhead press|shoulder press|strict press|military press|z press|push press/.test(n)||family==='shoulder_press'){task='vertical-press';compound=true;}
@@ -6841,6 +6841,7 @@ function fourRecipe(c){
   else if(/carry|farmer hold|suitcase hold/.test(n)||family==='carry'){task='loaded-carry';}
   else if(family==='core'||/plank|crunch|sit.up|pallof|rotation|twist|dead bug/.test(n)){task=/plank|pallof|dead bug/.test(n)?'trunk-stability':/rotation|twist/.test(n)?'trunk-rotation':'trunk-flexion';}
   if(task==='hip-hinge'&&/single.leg|kickstand|one.leg/.test(n))task='hip-hinge-unilateral';
+  if(task==='horizontal-press'&&/crush|squeeze/.test(n))task='horizontal-press-squeeze';
   if(task==='horizontal-pull'&&/renegade/.test(n))task='horizontal-pull-stability';
   if(ballistic)task=task?'ballistic:'+task:'ballistic-skill';
   if(/close.grip/.test(n))grip='close';else if(/hammer|neutral/.test(n))grip='neutral';else if(/reverse|supinat/.test(n))grip='supinated';
@@ -6869,6 +6870,7 @@ function fourRecipe(c){
   if(sameTask&&target.support!==source.support){strength-=.06;technique-=.08;}
   const near=(a,b)=>target.task===a&&source.task===b||target.task===b&&source.task===a;
   if(near('horizontal-press','elbow-extension')||near('vertical-press','elbow-extension'))strength=target.compound?.28:.40;
+  if(near('horizontal-press','horizontal-press-squeeze'))strength=target.task==='horizontal-press'?.40:.50;
   if(near('horizontal-pull','elbow-flexion')||near('vertical-pull','elbow-flexion'))strength=target.compound?.25:.38;
   if(near('hip-hinge','hip-extension-supported'))strength=target.task==='hip-hinge'?.32:.44;
   if(near('squat','unilateral-knee'))strength=target.task==='squat'?.40:.48;
@@ -6879,24 +6881,137 @@ function fourRecipe(c){
   const loadCompatible=!!(sameTask&&target.free&&source.free&&target.reference>0&&source.reference>0&&!target.ballistic&&!source.ballistic);
   return {strength:clamp(strength,0,.94),technique:clamp(technique,0,.94),loadCompatible,ratio:loadCompatible?target.reference/source.reference:null,kind:sameTask?'same-pattern':'supporting',sameImplement,sameBasis};
  }
+ const median=xs=>{const a=xs.filter(Number.isFinite).slice().sort((a,b)=>a-b),m=Math.floor(a.length/2);return a.length?(a.length%2?a[m]:(a[m-1]+a[m])/2):0;};
+ function sourceQuality(latest,history=[]){
+  const value=c=>c.load*(30+c.reps),prior=history.filter(c=>c!==latest&&c.good&&c.time<latest.time&&c.load>0&&c.reps>=2&&c.reps<=15).sort((a,b)=>b.time-a.time).slice(0,6).map(value);
+  const center=median(prior),unconfirmed=prior.length>=3&&value(latest)>center*1.6&&value(latest)>Math.max(...prior)*1.35;
+  return {outlier:unconfirmed,priorSamples:prior.length,reason:unconfirmed?'An unusually large source-load jump needs confirmation before it can set another exercise’s starting load.':''};
+ }
+ function learnRatio(target,source,history=[]){
+  const query=relation(target,source);if(!query.loadCompatible||target.name===source.name)return null;
+  const fields=['equipment','basis','angle','grip','support'],changed=fields.filter(k=>target[k]!==source[k]);
+  const observations=history.filter(o=>o.good&&o.source?.task===target.task&&o.source.free&&!o.source.ballistic&&o.load>0&&o.reps>=2&&o.reps<=15&&o.effort>=7&&o.effort<=9).slice(-240);
+  const pairs=[];
+  for(let i=0;i<observations.length;i++)for(let j=i+1;j<observations.length;j++){
+   const one=observations[i],two=observations[j];if(one.source.name===two.source.name||Math.abs(one.day-two.day)>14||Math.abs(one.reps-two.reps)>3||Math.abs(one.effort-two.effort)>1)continue;
+   if(one.sessionId===two.sessionId&&(!one.contextKnown||!two.contextKnown))continue;
+   for(const [a,b]of [[one,two],[two,one]]){
+    const shape=changed.length?fields.every(k=>changed.includes(k)?a.source[k]===target[k]&&b.source[k]===source[k]:a.source[k]===b.source[k]):a.source.name===target.name&&b.source.name===source.name;
+    if(!shape)continue;const prior=relation(a.source,b.source);if(!prior.loadCompatible)continue;
+    const capacity=o=>o.load*(30+o.reps)/clamp(Number(o.contextScale)||1,.7,1.15),residual=capacity(a)/capacity(b)/prior.ratio;
+    if(residual<.5||residual>2)continue;
+    const ids=[String(a.id),String(b.id)].sort(),pairId=ids.join('|');
+    pairs.push({a,b,residual,pairId,gap:Math.abs(a.day-b.day)});break;
+   }
+  }
+  pairs.sort((a,b)=>a.gap-b.gap||a.pairId.localeCompare(b.pairId));
+  const used=new Set(),unique=[];for(const p of pairs){if(used.has(p.a.id)||used.has(p.b.id))continue;used.add(p.a.id);used.add(p.b.id);unique.push(p);}
+  const logs=unique.map(p=>Math.log(p.residual)),center=median(logs),mad=median(logs.map(n=>Math.abs(n-center))),clean=unique.filter(p=>Math.abs(Math.log(p.residual)-center)<=Math.max(.16,mad*3));
+  if(clean.length<3||new Set(clean.map(p=>Math.min(p.a.day,p.b.day))).size<3)return null;
+  const days=clean.flatMap(p=>[p.a.day,p.b.day]);if(Math.max(...days)-Math.min(...days)<7)return null;
+  const confidence=Math.min(.8,clean.length/10)*clamp(1-mad*2,.3,1),adjustment=Math.exp(median(clean.map(p=>Math.log(p.residual)))*confidence);
+  return {ratio:query.ratio*adjustment,priorRatio:query.ratio,samples:clean.length,confidence,excludedPairs:unique.length-clean.length,donors:[...new Set(clean.flatMap(p=>[p.a.exercise,p.b.exercise]))],method:'matched-completed-work-v1'};
+ }
  function transfer(target,candidates,{targetReps=8}={}){
   const seen=new Set(),usable=[];
   for(const c of candidates){
-   if(!c.good||!(c.load>0)||!(c.reps>=2&&c.reps<=15)||seen.has(c.source.name))continue;
+   if(!c.good||c.sourceQuality?.outlier||!(c.load>0)||!(c.reps>=2&&c.reps<=15)||seen.has(c.source.name))continue;
    const r=relation(target,c.source);if(!r.loadCompatible||r.strength<.55)continue;seen.add(c.source.name);
-   const repRatio=clamp((30+c.reps)/(30+clamp(targetReps,2,20)),.65,1.15),uncertainty=r.sameImplement&&r.sameBasis?.90:.85,estimate=c.load*r.ratio*repRatio*uncertainty,age=Math.max(0,Number(c.ageDays)||0),weight=r.strength*Math.exp(-age/56);
-   usable.push({...c,relation:r,estimate,weight,repRatio,uncertainty});
+   const learned=c.personalRatio?.samples>=3&&c.personalRatio.ratio>0?c.personalRatio:null,ratio=learned?learned.ratio:r.ratio;
+   const repRatio=clamp((30+c.reps)/(30+clamp(targetReps,2,20)),.65,1.15),uncertainty=r.sameImplement&&r.sameBasis?.90:.85,estimate=c.load*ratio*repRatio*uncertainty,age=Math.max(0,Number(c.ageDays)||0),weight=r.strength*Math.exp(-age/56);
+   usable.push({...c,relation:r,ratio,learned,estimate,weight,repRatio,uncertainty});
   }
   if(!usable.length)return null;
-  const closest=Math.max(...usable.map(c=>c.relation.strength)),selected=usable.filter(c=>c.relation.strength>=closest-.08).sort((a,b)=>b.weight-a.weight).slice(0,8),anchors=new Map();
-  // Lighter equipment-limited circuits are demonstrated work, not a ceiling on
-  // capacity. Collapse each implement and use its strongest compatible evidence.
-  for(const c of selected){const key=c.source.equipment;const prior=anchors.get(key);if(!prior||c.estimate>prior.estimate)anchors.set(key,c);}
-  const chosen=[...anchors.values()].sort((a,b)=>b.estimate-a.estimate)[0],estimates=[...anchors.values()].map(c=>c.estimate),agreement=Math.max(...estimates)/Math.max(.01,Math.min(...estimates))<=1.3;
-  return {load:chosen.estimate,sources:selected.map(c=>c.exercise),confidence:Math.min(.55,.30+Math.min(3,anchors.size)*.04+(agreement?.08:0)),provisional:true,method:'task-load-prior-v1',basis:target.basis,evidence:selected.map(c=>({source:c.exercise,sourceLoad:c.load,ratio:c.relation.ratio,repRatio:c.repRatio,uncertainty:c.uncertainty,estimate:c.estimate})),reason:'Provisional starting estimate from your closest comparable completed work, adjusted for movement variant, load per hand versus total, repetitions and uncertainty. Confirm this new exercise from its own actual effort.'};
+  const sameImplement=usable.filter(c=>c.relation.sameImplement&&c.relation.sameBasis),pool=sameImplement.length?sameImplement:usable,closest=Math.max(...pool.map(c=>c.relation.strength)),selected=pool.filter(c=>c.relation.strength>=closest-.08).sort((a,b)=>b.weight-a.weight).slice(0,8),anchors=new Map();
+  // Keep the nearest task/implement stratum. A lone high anchor does not win by
+  // being heavier; disagreement lowers the proposal and widens its uncertainty.
+  const center=median(selected.map(c=>c.estimate)),excluded=selected.length>=3?selected.filter(c=>c.estimate>center*1.5):[],accepted=selected.filter(c=>!excluded.includes(c));
+  for(const c of accepted){const key=c.source.equipment;if(!anchors.has(key))anchors.set(key,[]);anchors.get(key).push(c.estimate);}
+  const estimates=[...anchors.values()].map(xs=>Math.max(...xs)/Math.max(.01,Math.min(...xs))>1.3?Math.min(...xs):median(xs)),agreement=Math.max(...estimates)/Math.max(.01,Math.min(...estimates))<=1.3,internalConflict=[...anchors.values()].some(xs=>Math.max(...xs)/Math.max(.01,Math.min(...xs))>1.3),conflict=!agreement||internalConflict||excluded.length>0;
+  const load=conflict?Math.min(...estimates):median(estimates),confidence=conflict?.25:Math.min(.55,.30+Math.min(3,anchors.size)*.04+.08),learned=accepted.some(c=>c.learned);
+  return {load,sources:accepted.map(c=>c.exercise),confidence,range:{low:load*(conflict?.75:.85),high:load*(conflict?1.25:1.1)},conflictingEvidence:!!conflict,excludedSources:excluded.map(c=>c.exercise),personalized:learned,provisional:true,method:'task-load-prior-v2',basis:target.basis,evidence:accepted.map(c=>({source:c.exercise,sourceLoad:c.load,ratio:c.ratio,priorRatio:c.relation.ratio,personalRatio:c.learned,repRatio:c.repRatio,uncertainty:c.uncertainty,estimate:c.estimate})),reason:'Provisional starting estimate from your closest comparable completed work, adjusted for movement variant, load per hand versus total, repetitions and uncertainty. '+(learned?'Repeated comparable work personalizes the movement ratio. ':'')+(conflict?'The source estimates disagree, so the lower corroborated estimate is used. ':'')+'Confirm this new exercise from its own actual effort.'};
  }
  function neighbors(target,catalog,{limit=8}={}){return catalog.filter(s=>s.name!==target.name).map(s=>({name:s.name,...relation(target,s)})).filter(x=>x.strength>=.55).sort((a,b)=>b.strength-a.strength||Number(b.loadCompatible)-Number(a.loadCompatible)||a.name.localeCompare(b.name)).slice(0,limit).map(x=>x.name);}
- return Object.freeze({VERSION,canonical,describe,relation,transfer,neighbors});
+ return Object.freeze({VERSION,canonical,describe,relation,sourceQuality,learnRatio,transfer,neighbors});
+});
+
+;
+/* training-quality-v36.231.js */
+/* Data continuity, automatic priorities and conservative session-time learning. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.HybridTrainingQuality=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const VERSION=1,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),round=n=>Math.round(n*10)/10;
+ const median=values=>{const a=values.filter(Number.isFinite).slice().sort((x,y)=>x-y),m=Math.floor(a.length/2);return a.length?(a.length%2?a[m]:(a[m-1]+a[m])/2):0;};
+ function wrist(name){return /\bwrist\b|\bforearm (?:curl|pronation|supination|rotation)\b/i.test(String(name||''));}
+ function selectionScore(name,score){const n=Number(score)||0;return wrist(name)?n-Math.max(0,n)*.5:n;}
+ // These two exact records were previously identified by the owner as cable work.
+ // Similar names on other dates/machines are deliberately not migration rules.
+ function reconcile(row){
+  if(!row||row.date!=='2026-11-14'||String(row.sessionId)!=='1794722237391'||row.session!=='Generic Gym')return row;
+  const names={'Seated Row Machine':'Cable Seated Row','Lat Pull-down':'Cable Lat Pulldown','Lat Pulldown':'Cable Lat Pulldown'},name=names[row.exercise];
+  if(!name)return row;
+  const from=row.exercise,out={...row,exercise:name,exerciseIdentityCorrection:{version:1,from,to:name,source:'previously-confirmed-cable-history'}};
+  for(const k of ['modelPlannedExercise','modelTargetExercise'])if(out[k]===from)out[k]=name;
+  if(out.machineContext?.exercise===from)out.machineContext={...out.machineContext,exercise:name};
+  return out;
+ }
+ function normalizeIdentityCorrection(value){
+  if(!value||value.version!==1||typeof value.from!=='string'||typeof value.to!=='string'||value.from.length>240||value.to.length>240)return null;
+  return {version:1,from:value.from,to:value.to,source:String(value.source||'reviewed-history').slice(0,100)};
+ }
+ function normalizeDurationReview(value){
+  if(!value||value.version!==1||!['confirmed','corrected'].includes(value.status)||!(Number(value.minutes)>0&&Number(value.minutes)<=1440))return null;
+  const out={version:1,status:value.status,minutes:Number(value.minutes),reviewedAt:Math.max(0,Number(value.reviewedAt)||0)};
+  for(const k of ['originalTrackedMinutes','originalSessionMinutes','originalEffectiveMinutes'])if(Number.isFinite(Number(value[k]))&&Number(value[k])>=0)out[k]=Number(value[k]);
+  return out;
+ }
+ function normalizeCalibration(value){
+  if(!value||value.version!==1||!Number.isFinite(Number(value.factor))||value.factor<.65||value.factor>1.3||!Number.isFinite(Number(value.samples))||value.samples<3||value.samples>1000)return null;
+  return {version:1,factor:Number(value.factor),samples:Math.floor(value.samples),confidence:clamp(Number(value.confidence)||0,0,1),medianRatio:clamp(Number(value.medianRatio)||1,.5,1.5),kind:String(value.kind||'').slice(0,40)};
+ }
+ function kind(session){return /^KB /.test(session)?'kettlebell':session==='Generic Gym'||session==='Home Gym'?'gym':session==='Calisthenics'?'calisthenics':session==='Barbell Strength'?'barbell':'';}
+ function trackedMinutes(rows){
+  const reviewed=rows.map(r=>normalizeDurationReview(r.sessionDurationReview)).filter(Boolean);
+  if(reviewed.length===rows.length&&reviewed.every(x=>x.status==='corrected'&&Math.abs(x.minutes-reviewed[0].minutes)<.11))return reviewed[0].minutes;
+  const values=rows.map(r=>Number(r.trackedSessionDurationMinutes)||Number(r.sessionDurationMinutes)||0).filter(x=>x>0);
+  return values.length?median(values):0;
+ }
+ function durationReview(rows){
+  if(!rows?.length||!kind(rows[0].session))return null;
+  if(rows.every(r=>normalizeDurationReview(r.sessionDurationReview)))return null;
+  const minutes=trackedMinutes(rows),estimate=Number(rows.find(r=>r.workoutTimeEstimate)?.workoutTimeEstimate?.totalEstimatedMinutes)||0;
+  const suspicious=minutes>360||minutes>180&&estimate>0&&minutes>estimate*3;
+  return suspicious?{minutes:round(minutes),estimate:round(estimate),reason:'The recorded session is much longer than its planned work. Review the timer before using this session to learn your pace.'}:null;
+ }
+ function groups(rows){
+  const out=new Map();for(const r of rows||[]){if(!r||r.projectedForecast||r.projectedPlanRow||r.isWarmup||r.warmup||!r.sessionId)continue;const key=r.date+'|'+r.session+'|'+r.sessionId;if(!out.has(key))out.set(key,[]);out.get(key).push(r);}return [...out.values()];
+ }
+ function timingCalibration(rows,session){
+  const wanted=kind(session),samples=[];
+  if(!wanted)return {version:1,kind:wanted,factor:1,samples:0,confidence:0,medianRatio:1};
+  for(const group of groups(rows)){
+   if(kind(group[0].session)!==wanted||group.some(r=>String(r.status||'Complete').toLowerCase()!=='complete'||r.workoutTimeDoseChanged===true)||!group.some(r=>r.workoutTimeDoseChanged===false)||durationReview(group))continue;
+   const est=group.find(r=>r.workoutTimeEstimate)?.workoutTimeEstimate;
+   if(!est||est.capturedWhen!=='start'||/cap|activity|circuit/i.test(est.method||''))continue;
+   const signatures=new Set(group.map(r=>r.workoutTimeEstimate?.doseSignature).filter(Boolean));if(signatures.size!==1)continue;
+   const storedCalibration=normalizeCalibration(est.sessionTimingCalibration),base=Number(est.uncalibratedTotalEstimatedMinutes)||(storedCalibration?Number(est.totalEstimatedMinutes)/storedCalibration.factor:Number(est.totalEstimatedMinutes)),minutes=trackedMinutes(group);
+   const times=group.map(r=>Number(r.trackedSessionDurationMinutes)||Number(r.sessionDurationMinutes)||0).filter(x=>x>0);
+   if(base<5||base>180||minutes<5||minutes>180||times.length&&Math.max(...times)-Math.min(...times)>.2)continue;
+   const ratio=minutes/base;if(ratio<.5||ratio>1.5)continue;
+   samples.push({date:group[0].date,id:group[0].sessionId,ratio});
+  }
+  const recent=samples.sort((a,b)=>a.date.localeCompare(b.date)).slice(-16),mid=median(recent.map(x=>x.ratio)),mad=median(recent.map(x=>Math.abs(x.ratio-mid))),clean=recent.filter(x=>Math.abs(x.ratio-mid)<=Math.max(.16,mad*3));
+  const n=clean.length,ratio=median(clean.map(x=>x.ratio))||1,confidence=n<3?0:Math.min(.85,n/8)*clamp(1-(mad||0)*2,.4,1),factor=n<3?1:clamp(1+(ratio-1)*confidence,.65,1.3);
+  return {version:1,kind:wanted,factor:Math.round(factor*1000)/1000,samples:n,confidence:Math.round(confidence*100)/100,medianRatio:Math.round(ratio*1000)/1000};
+ }
+ function calibrateTime(time,calibration){
+  if(!time||!calibration||calibration.samples<3||calibration.factor===1||/cap|activity|circuit/i.test(time.method||''))return time;
+  const out={...time,sessionTimingCalibration:calibration,uncalibratedTotalEstimatedMinutes:time.totalEstimatedMinutes},factor=calibration.factor;
+  for(const k of ['estimatedMinutes','lowMinutes','highMinutes','workMinutes','restMinutes','setupMinutes','coreMinutes','coreWorkMinutes','coreRestMinutes','coreTransitionMinutes'])if(Number.isFinite(Number(time[k])))out[k]=round(Number(time[k])*factor);
+  out.totalEstimatedMinutes=round(out.estimatedMinutes+(out.coreMinutes||0));out.totalLowMinutes=round(Number(time.totalLowMinutes)*factor);out.totalHighMinutes=round(Number(time.totalHighMinutes)*factor);
+  return out;
+ }
+ return Object.freeze({VERSION,wrist,selectionScore,reconcile,normalizeIdentityCorrection,normalizeDurationReview,normalizeCalibration,kind,durationReview,timingCalibration,calibrateTime});
 });
 
 ;

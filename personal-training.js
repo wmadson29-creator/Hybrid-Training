@@ -65,7 +65,7 @@
    // A known first strength lift can anchor progression. Accessories rotate among
    // near-equivalent choices; variety never overrides a large recovery penalty.
    const anchor=kind==='gym'&&!prior.length&&(last||p.startingLoads.some(r=>r.exercise===ex.name))?10:0,reference=p.startingLoads.some(r=>r.exercise===ex.name)?3:0,recency=age<=7?6:age<=14?3:0,rotation=(P.hash(d+'|'+job.sessionRole+'|'+job.ordinal+'|'+ex.name)%1000)/250;
-   const quality=kind==='gym'?bridge.gymSelectionPriority(ex)*.6:kind==='calisthenics'?Math.min(10,bridge.calEvidencePriority(ex))*.4:0;return [{ex,slot,score:model.value*4+quality+anchor+reference-recency-overlap*1.5+rotation-(slots.has(slot)?12:0)}];
+   const quality=kind==='gym'?bridge.gymSelectionPriority(ex)*.6:kind==='calisthenics'?Math.min(10,bridge.calEvidencePriority(ex))*.4:0;return [{ex,slot,score:window.HybridTrainingQuality.selectionScore(ex.name,model.value*4+quality+anchor+reference-recency-overlap*1.5+rotation-(slots.has(slot)?12:0))}];
   }).sort((a,b)=>b.score-a.score||a.ex.name.localeCompare(b.ex.name));
   return (scored.find(c=>!slots.has(c.slot))||scored[0])?.ex||null;
  }
