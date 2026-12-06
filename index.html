@@ -27,8 +27,8 @@
 <meta name="theme-color" content="#0b1117">
 <meta name="application-name" content="Hybrid Training">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest-v36.webmanifest?v=36.233">
-<script src="training-core.js?v=36.233"></script>
+<link rel="manifest" href="manifest-v36.webmanifest?v=36.234">
+<script src="training-core.js?v=36.234"></script>
 
 
 
@@ -61,7 +61,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="hybrid-training-v34-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="hybrid-training-v34-180.png">
 <meta name="apple-mobile-web-app-title" content="Hybrid Training">
-<link rel="stylesheet" href="app-shell-v36.119.css?v=36.233">
+<link rel="stylesheet" href="app-shell-v36.119.css?v=36.234">
 <style>
 :root{
   --bg:#0b0f14; --surface:#111821; --surface2:#17212d; --text:#f6f8fb; --muted:#98a6b7;
@@ -1087,7 +1087,7 @@ input:focus,select:focus,textarea:focus{border-color:#4daff8;box-shadow:0 0 0 3p
 #log.custom-setup-open .log-guided-builder{margin-top:8px}
 #log.custom-setup-open .log-guided-secondary-banner{margin-top:8px}
 </style>
-<link rel="stylesheet" href="training-modern.css?v=36.233">
+<link rel="stylesheet" href="training-modern.css?v=36.234">
 </head>
 <body class="shared-disclosures">
 <div class="shell">
@@ -2139,7 +2139,7 @@ input:focus,select:focus,textarea:focus{border-color:#4daff8;box-shadow:0 0 0 3p
         <div class="muted" id="trainingGoalSummary" style="font-size:.69rem;margin-top:6px"></div>
       </div>
       <button class="btn primary" id="saveSettings" type="button">Save Settings</button>
-      <div class="notice"><strong>Adaptive Engine v36.233</strong><br>Your completed workouts, recovery, schedule changes, and performance history update future recommendations. Barbell and KB days stay in the program; the KB dose can respond to the week.</div>
+      <div class="notice"><strong>Adaptive Engine v36.234</strong><br>Your completed workouts, recovery, schedule changes, and performance history update future recommendations. Barbell and KB days stay in the program; the KB dose can respond to the week.</div>
       <div class="notice"><strong>Storage:</strong> <span id="storageStatus">Checking…</span><br>
       The installed version automatically saves workouts, notes, block modes, and Barbell Strength max overrides on this device. Export Data remains your backup/share file.</div>
       <div class="notice">Export Data creates a complete JSON snapshot including workouts, daily recovery, Helio session metrics, rest days, progression metadata, and model context.</div>
@@ -8253,7 +8253,7 @@ function markActiveRecoveryDay(dateISO){
  save("active-recovery-day");render();return true;
 }
 
-// v36.233 — completed training and full-rest credit use observed work.
+// v36.234 — completed training and full-rest credit use observed work.
 function v36209IsRestRow(row){return row?.session==='Recovery / Rest'||/^(?:full\s+)?rest day$|^recovery\s*\/\s*rest$/i.test(String(row?.exercise||'').trim());}
 function v36209IsTrainingRow(row){return !!row&&!v36209IsRestRow(row)&&!['planned','draft','started','pending','skipped','missed'].includes(String(row.status||'').toLowerCase())&&utmObservedWork(row);}
 function v36209UsableCompletedRow(row){
@@ -10962,7 +10962,7 @@ function v36141FitKbMinutes(rows,minutes){
  while(out.length&&v36141KbPlanMinutes(out)>minutes){const swing=out.find(r=>r.kbIntent==='conditioning'&&Number(r.sets)>2),reducible=swing||out.slice().reverse().find(r=>Number(r.sets)>1);if(!reducible)break;reducible.sets=Number(reducible.sets)-1}
  return v36141KbPlanMinutes(out)<=minutes?out:[];
 }
-// v36.233 — coordinate the preset KB dose with the same regional/domain model
+// v36.234 — coordinate the preset KB dose with the same regional/domain model
 // used by the rest of the week. Future anchors are read as commitments, never
 // generated recursively here and never used as completed progression evidence.
 function v36201BarbellAnchor(dateISO){
@@ -16311,7 +16311,7 @@ installApp.addEventListener("click",async()=>{
   }
   alert("If Chrome does not show the install prompt yet, use Chrome's menu and choose Add to Home screen / Install app.");
 });
-const HYBRID_APP_BUILD="36.233";
+const HYBRID_APP_BUILD="36.234";
 function hybridBuildParts(v){return String(v||"").replace(/^v/,"").split(".").map(x=>Number(x)||0)}
 function compareHybridBuilds(a,b){
  const aa=hybridBuildParts(a),bb=hybridBuildParts(b),n=Math.max(aa.length,bb.length);
@@ -17255,17 +17255,78 @@ function applyNormalizedImport(o){
 
 let v36131PendingImport=null,v36131ImportReturnFocus=null;
 function v36131ImportDateRange(normalized){const dates=[...(normalized.logs||[]).map(x=>x.date),...Object.keys(normalized.dailyRecovery||{}),...Object.keys(normalized.bodyweightMeasurements||{})].filter(validIsoDateValue).sort();return dates.length?dates[0]+' through '+dates.at(-1):'No dated records'}
-function v36131CloseImportPreview(){document.querySelector('.v36131-import-backdrop')?.remove();const target=v36131ImportReturnFocus;v36131ImportReturnFocus=null;v36131PendingImport=null;setTimeout(()=>target?.isConnected&&target.focus?.(),0)}
+function v36131CloseImportPreview(){if(v36131PendingImport?.busy)return;document.querySelector('.v36131-import-backdrop')?.remove();const target=v36131ImportReturnFocus;v36131ImportReturnFocus=null;v36131PendingImport=null;setTimeout(()=>target?.isConnected&&target.focus?.(),0)}
 function v36131ShowImportPreview(normalized,meta={}){
  document.querySelector('.v36131-import-backdrop')?.remove();v36131PendingImport={normalized,meta};v36131ImportReturnFocus=document.activeElement;
  const backdrop=document.createElement('div');backdrop.className='v36131-import-backdrop';backdrop.innerHTML='<section class="v36131-import-dialog" role="dialog" aria-modal="true" aria-labelledby="v36131ImportTitle"><div class="v36131-import-head"><div><span>Validated import preview</span><h2 id="v36131ImportTitle">Replace local training data?</h2></div><button class="btn v36131-import-cancel" type="button" aria-label="Close">×</button></div><div class="v36131-import-summary"><div><strong>'+(normalized.logs||[]).length+'</strong><span>workout rows</span></div><div><strong>'+Object.keys(normalized.dailyRecovery||{}).length+'</strong><span>recovery days</span></div><div><strong>'+Object.keys(normalized.bodyweightMeasurements||{}).length+'</strong><span>body measurements</span></div><div><strong>'+Object.keys(normalized.wearableSessions||{}).length+'</strong><span>wearable sessions</span></div></div><p><strong>File:</strong> '+htmlSafe(meta.name||'Encrypted backup')+'<br><strong>Date range:</strong> '+htmlSafe(v36131ImportDateRange(normalized))+'<br><strong>Export version:</strong> '+htmlSafe(String(meta.exportVersion||'legacy / not labeled'))+'</p><div class="notice"><strong>This replaces the data currently stored in the app.</strong> Nothing changes until you choose Confirm Import. Local prepared and active workout drafts are cleared when the import succeeds. A rollback snapshot is kept if the durable save fails.</div><div class="inline-actions"><button class="btn v36131-import-cancel" type="button">Cancel</button><button class="btn primary v36131-import-confirm" type="button">Confirm Import</button></div><div class="v36131-import-progress" role="status" aria-live="polite"></div></section>';
  backdrop.querySelectorAll('.v36131-import-cancel').forEach(btn=>btn.addEventListener('click',v36131CloseImportPreview));backdrop.addEventListener('click',e=>{if(e.target===backdrop)v36131CloseImportPreview()});backdrop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();v36131CloseImportPreview()}else v36131TrapDialogFocus(e,backdrop.querySelector('[role="dialog"]'))});backdrop.querySelector('.v36131-import-confirm').addEventListener('click',v36131CommitPendingImport);document.body.appendChild(backdrop);setTimeout(()=>backdrop.querySelector('.v36131-import-confirm')?.focus(),0);
 }
-async function v36131CommitPendingImport(){
- const pending=v36131PendingImport;if(!pending)return;const dialog=document.querySelector('.v36131-import-dialog'),confirmButton=dialog?.querySelector('.v36131-import-confirm'),progress=dialog?.querySelector('.v36131-import-progress'),previousState=JSON.parse(JSON.stringify(state)),previousPrimary=localStorage.getItem(STATE_KEY),previousLegacy=localStorage.getItem(LEGACY_STATE_KEY),previousRecovery=localStorage.getItem(RECOVERY_JOURNAL_KEY),previousWorkspaces=Object.fromEntries([LOG_WORKSPACE_KEY,ACTIVE_WORKOUT_KEY,PREPARED_WORKOUT_KEY,V36176_PREPARED_SELECTION_KEY,'hybridTrainingCustomSetupDraftV1'].map(key=>[key,localStorage.getItem(key)]));let importMutated=false;
- try{if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Importing…'}if(progress)progress.textContent='Writing and verifying the durable snapshot…';if(previousPrimary)localStorage.setItem(STATE_BACKUP_KEY,previousPrimary);applyNormalizedImport(pending.normalized);importMutated=true;replaceRecoveryJournal(state.dailyRecovery);browseWeek=Math.max(1,trainingWeekForDate(new Date()));selectedDateISO=localISO(new Date());if(!save('validated-import'))throw new Error('Imported state could not be verified in durable storage.');if(window.__hybridDurability){const marker=window.__hybridDurability.capture(state);await window.__hybridDurability.flush(marker.sequence);if(!await window.__hybridDurability.verify(marker.token,marker.counts))throw new Error('Imported state did not match the durable IndexedDB snapshot.')}v36229ClearReplacedWorkspace();kbBuilderBlock.value=blockInfo(currentTrainingWeek()).block;kbBuilderSlot.value='KB Heavy';loadKbBuilder();render();setLogDefaults();window.HybridProfileSetup?.imported();v36131CloseImportPreview();v36131DataStatus('Training data imported, validated, and durably saved.','success')
- }catch(err){for(const [key,value]of Object.entries(previousWorkspaces)){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch(_){}}let durableRollback=false;if(importMutated&&typeof window.__hybridRestoreAfterFailedImport==='function'){try{await window.__hybridRestoreAfterFailedImport(previousState);durableRollback=true}catch(_){}}if(!durableRollback){state=previousState;try{if(previousPrimary!==null)localStorage.setItem(STATE_KEY,previousPrimary);else localStorage.removeItem(STATE_KEY);if(previousLegacy!==null)localStorage.setItem(LEGACY_STATE_KEY,previousLegacy);else localStorage.removeItem(LEGACY_STATE_KEY);if(previousRecovery!==null)localStorage.setItem(RECOVERY_JOURNAL_KEY,previousRecovery);else localStorage.removeItem(RECOVERY_JOURNAL_KEY)}catch(_){}}if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Confirm Import'}if(progress)progress.textContent='Import rejected: '+safePlainText(err?.message||'invalid or unsupported file',300);v36131DataStatus('Import rejected: '+safePlainText(err?.message||'invalid or unsupported file',300),'error')}
+/* A validated import first archives the complete prior state in IndexedDB.
+   The small local startup journal is optional when the full write verifies. */
+/* A validated import first archives the complete prior state in IndexedDB.
+   The small local startup journal is optional when the full write verifies. */
+/* A validated import first archives the complete prior state in IndexedDB.
+   The small local startup journal is optional when the full write verifies. */
+/* A validated import first archives the complete prior state in IndexedDB.
+   The small local startup journal is optional when the full write verifies. */
+function v36234StableValue(value){
+ const normalize=x=>Array.isArray(x)?x.map(normalize):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,normalize(x[k])])):x;
+ return JSON.stringify(normalize(value));
 }
+function v36234SameValue(a,b){return v36234StableValue(a)===v36234StableValue(b);}
+function v36234SameImportedState(actual,expected){
+ if(!actual||!expected)return false;
+ return ['settings','logs','dailyRecovery','bodyweightMeasurements','wearableSessions','restDays','kb','schemaVersion'].every(key=>v36234SameValue(actual[key],expected[key]));
+}
+function v36234CaptureImportWorkspaces(){
+ return Object.fromEntries([LOG_WORKSPACE_KEY,ACTIVE_WORKOUT_KEY,PREPARED_WORKOUT_KEY,V36176_PREPARED_SELECTION_KEY,'hybridTrainingCustomSetupDraftV1'].map(key=>{try{return [key,localStorage.getItem(key)]}catch(_e){return [key,null]}}));
+}
+function v36234RestoreImportWorkspaces(values){
+ for(const [key,value]of Object.entries(values||{})){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch(_e){}}
+}
+function v36234ClearImportWorkspaces(){
+ const warnings=[];for(const key of [LOG_WORKSPACE_KEY,ACTIVE_WORKOUT_KEY,PREPARED_WORKOUT_KEY,V36176_PREPARED_SELECTION_KEY,'hybridTrainingCustomSetupDraftV1'])try{localStorage.removeItem(key)}catch(_e){warnings.push(key)}
+ logGuidedPlan=null;editingSessionId='';v36219RetryWorkout=null;clearLogGuidedSecondaryContext();plannedExercises.innerHTML='';logWorkspaceUserTouched=false;logWorkspacePlanEdited=false;return warnings;
+}
+async function v36131CommitPendingImport(){
+ const pending=v36131PendingImport;if(!pending||pending.busy)return;
+ pending.busy=true;
+ const dialog=document.querySelector('.v36131-import-dialog'),confirmButton=dialog?.querySelector('.v36131-import-confirm'),progress=dialog?.querySelector('.v36131-import-progress'),cancelButtons=[...(dialog?.querySelectorAll('.v36131-import-cancel')||[])];
+ let previous=null,previousWorkspaces=null,mutated=false,committed=false;
+ if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Importing…'}cancelButtons.forEach(b=>b.disabled=true);
+ try{
+  if(progress)progress.textContent='Saving and checking a rollback snapshot…';
+  if(typeof window.__hybridPrepareImportRollback!=='function'||typeof window.__hybridVerifyImportedState!=='function'||typeof window.__hybridPersistImportedState!=='function')throw Error('The complete data store is unavailable. Your current data has not been replaced.');
+  const rollback=await window.__hybridPrepareImportRollback();
+  if(!rollback?.previousState||!rollback?.snapshotId)throw Error('A verified rollback snapshot could not be created. Your current data has not been replaced.');
+  previous=rollback.previousState;previousWorkspaces=rollback.workspaces;
+  if(v36131PendingImport!==pending)throw Error('The selected import changed. Review the current file before importing.');
+  if(progress)progress.textContent='Writing and verifying the complete imported data…';
+  mutated=true;applyNormalizedImport(pending.normalized);replaceRecoveryJournal(state.dailyRecovery);browseWeek=Math.max(1,trainingWeekForDate(new Date()));selectedDateISO=localISO(new Date());
+  // The import owns one full durable payload; the local journal is refreshed after it verifies.
+  await window.__hybridPersistImportedState();
+  committed=true;
+ }catch(error){
+  let rollbackVerified=false;
+  if(mutated&&previous){
+   try{await window.__hybridRestoreAfterFailedImport(previous);rollbackVerified=await window.__hybridVerifyImportedState(previous)}catch(_e){}
+   if(!rollbackVerified){state=previous;try{utmInvalidateCaches()}catch(_e){}}
+   v36234RestoreImportWorkspaces(previousWorkspaces);
+  }
+  const detail=safePlainText(error?.message||'The import could not be verified.',300),message=mutated?(rollbackVerified?'Import not completed. Your previous data was restored and verified. ':'Import not completed. A verified pre-import snapshot is retained; keep this app open. ')+detail:'Import not applied. '+detail;
+  if(progress)progress.textContent=message;v36131DataStatus(message,'error');
+ }finally{
+  pending.busy=false;cancelButtons.forEach(b=>b.disabled=false);if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Confirm Import'}
+ }
+ if(!committed)return;
+ // Presentation and optional draft cleanup must not reject a verified data write.
+ let cleanupWarnings=[];try{cleanupWarnings=v36234ClearImportWorkspaces()}catch(_e){cleanupWarnings=['workspace']}
+ let refreshWarning=false;try{kbBuilderBlock.value=blockInfo(currentTrainingWeek()).block;kbBuilderSlot.value='KB Heavy';loadKbBuilder();render();setLogDefaults();window.HybridProfileSetup?.imported()}catch(_e){refreshWarning=true}
+ if(v36131PendingImport===pending)v36131CloseImportPreview();
+ const message='Training data imported, validated, and durably saved.'+(cleanupWarnings.length?' Some older drafts could not be cleared; review them before starting another workout.':refreshWarning?' Reopen the app to refresh the display.':'');
+ v36131DataStatus(message,'success');
+}
+
 async function v36131PrepareImportFile(file,encrypted=false){if(!file)return;try{const envelopeLimit=encrypted?Math.ceil(IMPORT_MAX_BYTES*1.5):IMPORT_MAX_BYTES;if(file.size>envelopeLimit)throw new Error(encrypted?'Encrypted backup is too large.':'Import file is larger than 8 MB.');const rawText=await file.text();if(rawText.length>envelopeLimit)throw new Error(encrypted?'Encrypted backup is too large.':'Import file is larger than 8 MB.');let parsed=JSON.parse(rawText);if(encrypted){const passphrase=document.getElementById('backupPassphrase')?.value||'';if(passphrase.length<8)throw new Error('Enter the backup passphrase (at least 8 characters).');parsed=await v36131DecryptBackup(parsed,passphrase);if(JSON.stringify(parsed).length>IMPORT_MAX_BYTES)throw new Error('Decrypted backup is larger than 8 MB.')}const normalized=normalizeImportedState(parsed);v36131ShowImportPreview(normalized,{name:file.name,exportVersion:parsed.exportVersion,exportedAt:parsed.exportedAt})}catch(error){v36131DataStatus('Import rejected: '+safePlainText(error?.message||'invalid or unsupported file',300),'error')}}
 importJson.addEventListener('click',()=>importFile.click());importFile.addEventListener('change',async e=>{await v36131PrepareImportFile(e.target.files?.[0],false);e.target.value=''});
 document.getElementById('exportEncrypted')?.addEventListener('click',async()=>{try{const passphrase=document.getElementById('backupPassphrase')?.value||'';if(passphrase.length<8)throw new Error('Use a passphrase of at least 8 characters.');v36131DataStatus('Encrypting backup…');const envelope=await v36131EncryptBackup(v36131CoreBackupPayload(),passphrase);download('hybrid-training-encrypted.hybridbackup',JSON.stringify(envelope),'application/json');v36131DataStatus('Encrypted backup exported. Keep the passphrase separately; it cannot be recovered.','success')}catch(error){v36131DataStatus('Encrypted export failed: '+safePlainText(error?.message||error,300),'error')}});
@@ -18189,7 +18250,7 @@ function v3679ReconcileSecondaryOutcomes(){
    restore snapshots, quick-complete controls, and permanent runtime self-checks. */
 (function(){
 'use strict';
-const V3691_BUILD='36.233';
+const V3691_BUILD='36.234';
 const V3691_DB_NAME='hybrid-training-v36';
 const V3691_DB_VERSION=1;
 const V3691_CURRENT_ID='current';
@@ -18615,7 +18676,7 @@ async function v3691RunSelfCheck(){
   if(v36229SelfCheckJob!==job)return;
   add('Model worker',!!v3691EnsureWorker(),v3691WorkerReady?'Preprocessing ready':'Worker created; preprocessing may still be warming.');
   if(typeof Worker!=='function')throw Error('Background model checks are unavailable. Reload the app and run the check again.');
-  const worker=new Worker('training-forecast-worker.js?v=36.233');job.worker=worker;
+  const worker=new Worker('training-forecast-worker.js?v=36.234');job.worker=worker;
   const finish=(error,data)=>{
    if(v36229SelfCheckJob!==job)return;
    const current=v36226StableInputs();v36229StopSelfCheck();
@@ -18625,7 +18686,7 @@ async function v3691RunSelfCheck(){
    v36229RenderSelfCheck(host,checks);
   };
   worker.onerror=()=>finish('Could not run the background checks. Run the check again.');
-  worker.onmessage=event=>{const data=event.data;if(data.id!==job.id)return;if(data.type!=='result'||data.build!=='36.233'||!Array.isArray(data.value)){finish(data.message||'The check returned an invalid result. Run it again.');return;}finish(null,data.value);};
+  worker.onmessage=event=>{const data=event.data;if(data.id!==job.id)return;if(data.type!=='result'||data.build!=='36.234'||!Array.isArray(data.value)){finish(data.message||'The check returned an invalid result. Run it again.');return;}finish(null,data.value);};
   job.timeout=setTimeout(()=>finish('This check took too long. You can run it again.'),90000);
   v36229RenderSelfCheck(host,checks,'Model checks are running in the background. You can keep using the app.',true);
   worker.postMessage({id:job.id,type:'self-check',revision:job.stamp,state,controls:v36223Controls(),workspace:readLogWorkspace(),activeWorkout:v3685ReadActiveWorkout(),now:Date.now()});
@@ -18678,6 +18739,36 @@ window.__hybridCreatePreUpdateSnapshot=async function(latest){
   await v3691TrimSnapshots();return true;
  }catch(_e){return false}
 };
+
+
+
+/* BEGIN IMPORT STORAGE 234 */
+/* These hooks are inside the durable-store closure, where the real IDB queue lives. */
+window.__hybridPrepareImportRollback=async function(){
+ await v3691ResolveDurableReadBeforeWrite(state);
+ const sequence=v3691QueuePersist(state,'pre-import-checkpoint',true);await v3691FlushPersist(8000,sequence);
+ const previousState=v3691Clone(state),workspaces=v36234CaptureImportWorkspaces(),createdAt=Date.now(),snapshotId='snapshot:pre-import:'+createdAt+':'+Math.random().toString(36).slice(2,8),record={id:snapshotId,createdAt,persistedAt:Number(previousState._persistedAt)||createdAt,reason:'pre-import-rollback',counts:v3691Counts(previousState),data:previousState,workspaces};
+ const db=await v3691OpenDb();await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put(record);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||Error('Rollback snapshot write failed.'));tx.onabort=()=>reject(tx.error||Error('Rollback snapshot write aborted.'))});
+ const saved=await v3691IdbGet(snapshotId);
+ if(!saved||!v36234SameValue(saved.data,previousState)||!v36234SameValue(saved.workspaces,workspaces))throw Error('The rollback snapshot could not be verified. Your current data has not been replaced.');
+ try{await v3691TrimSnapshots()}catch(_e){}
+ return {previousState,workspaces,snapshotId};
+};
+window.__hybridVerifyImportedState=async function(expected){const current=await v3691IdbGet(V3691_CURRENT_ID);return v36234SameImportedState(current?.data,expected);};
+
+window.__hybridPersistImportedState=async function(){
+ state=v36232PrepareIdentityState(state,true).state;
+ try{if(typeof v36118UpdateAdaptiveStability==='function')v36118UpdateAdaptiveStability(localISO(new Date()))}catch(_e){}
+ state._persistedAt=Math.max(Date.now(),(Number(state._persistedAt)||0)+1);state._persistReason='validated-import';state._persistToken='import-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);delete state._storageTier;delete state._recentWindowStart;delete state._fullCounts;
+ const expected=v3691Clone(state),sequence=v3691QueuePersist(expected,'validated-import',true);await v3691FlushPersist(8000,sequence);
+ if(!await window.__hybridVerifyImportedState(expected))throw Error('The saved import did not match the complete entered data.');
+ // Optional local mirrors and display refreshes cannot reject this verified full write.
+ v36219FullLocalFallback=false;try{v3691WriteBoot(state)}catch(_e){}try{v3691ScheduleSafetyCheckpoint(state)}catch(_e){}try{v3691ScheduleWorkerRefresh()}catch(_e){}
+ try{if(typeof window.dispatchEvent==='function'&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('hybrid:state-saved',{detail:{reason:'validated-import'}}))}catch(_e){}
+ return {ok:true,tier:'indexeddb'};
+};
+
+/* END IMPORT STORAGE 234 */
 window.__hybridPersistUiOnly=function(reason='ui-only'){try{return !!v3691WriteBoot(state)}catch(_e){return false}};
 
 // The v36.90 deferred boot runs on the next animation frame; this synchronous patch
@@ -21833,7 +21924,7 @@ function v36181SECircuit(equipment,date,reps,focus){
 function v36181PlanMinutes(rows,session='',profile={}){
  return Math.ceil(v36209WorkoutTime(rows,session||rows[0]?.session||'',profile).estimatedMinutes);
 }
-// v36.233 — custom KB time is a requested session dose, bounded by useful
+// v36.234 — custom KB time is a requested session dose, bounded by useful
 // volume and the same recovery evidence as other recommendations. These are
 // planning estimates, never inferred completed minutes or working sets.
 function v36205TimeParts(rows){
@@ -22137,7 +22228,7 @@ function v36182LoadAMRAP(schedule=false){
  save('prepare-amrap');v36182Return=null;v36114LoadRows(c.date,'AMRAP',wrapped.rows,normalized.name,'Time cap '+normalized.minutes+' min. Keep going after the target and record actual completed work.');if(logGuidedPlan)logGuidedPlan.amrap=normalized;writeLogWorkspace(true);return true;
 }
 
-// v36.233 — explicit results and workout-scoped recovery choices for density setup.
+// v36.234 — explicit results and workout-scoped recovery choices for density setup.
 function v36208DensityHold(format,date,manual=false,overrideRecovery=false,planning=false){
  if(manual)return null;
  if(!validIsoDateValue(date))return {blocked:true,blockCode:'date',why:['Choose a workout date before recommending a plan.']};
@@ -22216,7 +22307,7 @@ document.getElementById('addRecommendedLogExercise').onclick=v36191AddExercise;
 v36191Refresh();
 
 v36194ModelExtensionsReady=true;
-// v36.233 — a fixed bell setup for each day, and the supplied eight-week ABF.
+// v36.234 — a fixed bell setup for each day, and the supplied eight-week ABF.
 function v36203ArmorPauseWeeks(){
  const today=localISO(new Date()),horizon=localISO(addDays(parseLocalISO(today),371));
  return [...new Set((state.settings.armorBuildingCycles||[]).filter(c=>validIsoDateValue(c?.startDate)&&['armor','armor-barbell','kb-four'].includes(c.mode)).flatMap(c=>{const base=c.mode==='kb-four'&&dayNameFromDate(c.startDate)==='Sunday'?localISO(addDays(parseLocalISO(c.startDate),1)):c.startDate,count=c.mode==='kb-four'?Math.max(0,Math.ceil((daysBetweenISO(base,c.endDate||horizon)+1)/7)):8;return Array.from({length:Math.min(5200,count)},(_,i)=>localISO(addDays(parseLocalISO(base),i*7)));}))].sort();
@@ -22310,7 +22401,7 @@ function v36203Init(){
 }
 v36203Init();
 
-// v36.233 — standalone Armor Building Complex conditioning.
+// v36.234 — standalone Armor Building Complex conditioning.
 const V36204_ABC='Armor Building Complex (ABC)';
 function v36204IsAbc(name){return String(name||'')==='Armor Building Complex (ABC)'}
 // A small tie-breaker requested by the user; doses and exposure targets stay intact.
@@ -22425,7 +22516,7 @@ const v36204PriorSummary=conditioningSummary;
 conditioningSummary=function(row){if(!v36204IsAbc(row?.exercise))return v36204PriorSummary(row);const e=v36204AbcEvidence(row),bits=[];if(e.rounds)bits.push(e.rounds+' complete ABC rounds');if(e.kg)bits.push(e.kg+' kg / bell');if(row.metrics?.time)bits.push(row.metrics.time+' min');if(row.metrics?.workoutStructure?.tracking)bits.push(v36180StructureSummary(row.metrics.workoutStructure));return bits.join(' · ')||'ABC · no completed work recorded'};
 
 
-// v36.233 — date-scoped activity availability. No global preference or actual
+// v36.234 — date-scoped activity availability. No global preference or actual
 // workout is changed by removing a planning option for one date.
 function v36206ActivityKeys(name){
  const n=String(name||'').trim(),s=n.toLowerCase(),keys=[];
@@ -22520,7 +22611,7 @@ const v36206PriorCommitment=explicitConditioningCommitmentForDate;
 explicitConditioningCommitmentForDate=function(date){const c=v36206PriorCommitment.apply(this,arguments);return c&&v36206ActivityUnavailable(c.activity,date)?null:c};
 
 const v36209PriorWeek=renderWeek;renderWeek=function(){const r=v36209PriorWeek.apply(this,arguments);v36209ActualCalendar();return r;};
-// v36.233 — duration is a planning estimate, separate from recorded activity time.
+// v36.234 — duration is a planning estimate, separate from recorded activity time.
 function v36209TimeQuantity(value){
  const text=String(value??'').trim(),clock=text.match(/^(\d+):(\d{2})\b/);
  if(clock)return {amount:Number(clock[1])*60+Number(clock[2]),seconds:true};
@@ -22711,9 +22802,9 @@ v36209WorkoutTime=function(input,session='',profile={}){
  const t=v36211OldTime(input,session,profile),active=(input||[]).filter(r=>!r.warmup&&!r.isWarmup&&!/skipped|missed/i.test(r.status||'')),core=active.filter(r=>r.kbWeeklyCore||r.untimedCoreFinisher),main=active.filter(r=>!r.kbWeeklyCore&&!r.untimedCoreFinisher),plain=rows=>rows.map(r=>({...r,untimedCoreFinisher:false,kbWeeklyCore:false,armorBlock:null,armorSetReps:null})),c=core.length?v36211OldTime(plain(core),'Calisthenics',{}):null;
  if(main.some(r=>r.armorBlock)&&main.some(r=>!r.armorBlock)){const book=v36211OldTime(main.filter(r=>r.armorBlock),session,profile),extra=v36211OldTime(plain(main.filter(r=>!r.armorBlock)),session,profile);for(const key of ['estimatedMinutes','lowMinutes','highMinutes','restMinutes'])t[key]=book[key]+extra[key]+1;for(const key of ['workMinutes','setupMinutes'])t[key]=book[key]+extra[key];t.method='armor-plus-complement';}
  const bridge=core.length&&main.length?1:0,coreMinutes=c?Math.round((c.estimatedMinutes+bridge)*10)/10:0;
- return {...t,version:2,estimator:'36.233',coreMinutes,coreWorkMinutes:c?.workMinutes||0,coreRestMinutes:c?.restMinutes||0,coreTransitionMinutes:c?(c.setupMinutes||0)+bridge:0,totalEstimatedMinutes:Math.round((t.estimatedMinutes+coreMinutes)*10)/10,totalLowMinutes:Math.round((t.lowMinutes+(c?.lowMinutes||0)+bridge)*10)/10,totalHighMinutes:Math.round((t.highMinutes+(c?.highMinutes||0)+bridge)*10)/10};
+ return {...t,version:2,estimator:'36.234',coreMinutes,coreWorkMinutes:c?.workMinutes||0,coreRestMinutes:c?.restMinutes||0,coreTransitionMinutes:c?(c.setupMinutes||0)+bridge:0,totalEstimatedMinutes:Math.round((t.estimatedMinutes+coreMinutes)*10)/10,totalLowMinutes:Math.round((t.lowMinutes+(c?.lowMinutes||0)+bridge)*10)/10,totalHighMinutes:Math.round((t.highMinutes+(c?.highMinutes||0)+bridge)*10)/10};
 };
-const v36211OldNormalizeTime=v36209NormalizeTime;v36209NormalizeTime=function(value){let t=value;if(typeof t==='string'){try{t=JSON.parse(t)}catch(__hybridComputeError){return null}}if(t?.version!==2||!/^36\.(?:21[1-9]|22[0-9]|23[0-3])$/.test(t.estimator))return v36211OldNormalizeTime(t);const coreOnly=t.estimatedMinutes===0&&t.coreMinutes>0,base=v36211OldNormalizeTime({...t,version:1,estimator:'36.209',...(coreOnly?{estimatedMinutes:1,lowMinutes:0,highMinutes:1}:{})});if(!base)return null;const out={...base,version:2,estimator:t.estimator,...(coreOnly?{estimatedMinutes:0,lowMinutes:Number(t.lowMinutes),highMinutes:Number(t.highMinutes)}:{})};if(!Number.isFinite(out.lowMinutes)||!Number.isFinite(out.highMinutes)||out.lowMinutes<0||out.lowMinutes>out.estimatedMinutes||out.highMinutes<out.estimatedMinutes)return null;for(const k of ['coreMinutes','coreWorkMinutes','coreRestMinutes','coreTransitionMinutes','totalEstimatedMinutes','totalLowMinutes','totalHighMinutes']){if(!Number.isFinite(Number(t[k]))||Number(t[k])<0||Number(t[k])>1440)return null;out[k]=Number(t[k]);}if(!(out.totalEstimatedMinutes>0)||Math.abs(out.totalEstimatedMinutes-out.estimatedMinutes-out.coreMinutes)>.11||out.totalLowMinutes>out.totalEstimatedMinutes||out.totalHighMinutes<out.totalEstimatedMinutes)return null;return out;};
+const v36211OldNormalizeTime=v36209NormalizeTime;v36209NormalizeTime=function(value){let t=value;if(typeof t==='string'){try{t=JSON.parse(t)}catch(__hybridComputeError){return null}}if(t?.version!==2||!/^36\.(?:21[1-9]|22[0-9]|23[0-4])$/.test(t.estimator))return v36211OldNormalizeTime(t);const coreOnly=t.estimatedMinutes===0&&t.coreMinutes>0,base=v36211OldNormalizeTime({...t,version:1,estimator:'36.209',...(coreOnly?{estimatedMinutes:1,lowMinutes:0,highMinutes:1}:{})});if(!base)return null;const out={...base,version:2,estimator:t.estimator,...(coreOnly?{estimatedMinutes:0,lowMinutes:Number(t.lowMinutes),highMinutes:Number(t.highMinutes)}:{})};if(!Number.isFinite(out.lowMinutes)||!Number.isFinite(out.highMinutes)||out.lowMinutes<0||out.lowMinutes>out.estimatedMinutes||out.highMinutes<out.estimatedMinutes)return null;for(const k of ['coreMinutes','coreWorkMinutes','coreRestMinutes','coreTransitionMinutes','totalEstimatedMinutes','totalLowMinutes','totalHighMinutes']){if(!Number.isFinite(Number(t[k]))||Number(t[k])<0||Number(t[k])>1440)return null;out[k]=Number(t[k]);}if(!(out.totalEstimatedMinutes>0)||Math.abs(out.totalEstimatedMinutes-out.estimatedMinutes-out.coreMinutes)>.11||out.totalLowMinutes>out.totalEstimatedMinutes||out.totalHighMinutes<out.totalEstimatedMinutes)return null;return out;};
 v36209RenderTime=function(){let box=document.getElementById('workoutTimeSummary');const rows=v36209TimeRows();if(editingSessionId||!rows.length||logSession.value==='Recovery / Rest'){box?.remove();return;}const t=v36209WorkoutTime(rows,logSession.value,currentLogGuidedPlan()?.profile||{});if(!t.totalEstimatedMinutes){box?.remove();return;}if(!box){box=document.createElement('details');box.id='workoutTimeSummary';box.className='notice';document.getElementById('workoutSessionTracker')?.insertAdjacentElement('afterend',box);}box.innerHTML='<summary>Total workout time: '+(t.totalLowMinutes===t.totalHighMinutes?t.totalEstimatedMinutes:Math.floor(t.totalLowMinutes)+'–'+Math.ceil(t.totalHighMinutes))+' min</summary><p>Main work: '+t.estimatedMinutes+' min'+(t.coreMinutes?' · Core and its transition: '+t.coreMinutes+' min':'')+' · Total: '+t.totalEstimatedMinutes+' min.</p><p>'+t.workMinutes+' min main execution · '+t.restMinutes+' min main rest · '+t.setupMinutes+' min main exercise changes. Warm-up is separate. Actual cadence, rests and equipment changes can alter completion time.</p>';};
 const v36211OldKbTimeSummary=v36207RenderProgramDuration;v36207RenderProgramDuration=function(){v36211OldKbTimeSummary();const box=document.getElementById('kbProgramTimeSummary');if(box){const t=v36209WorkoutTime(v36209TimeRows(),logSession.value,currentLogGuidedPlan()?.profile||{}),p=document.createElement('p');p.textContent='Estimated core: '+t.coreMinutes+' min · Whole workout: '+t.totalEstimatedMinutes+' min before warm-up. Productive work determines volume; time is an estimate.';box.append(p);}};
 const v36211OldBand=cardioIntensityBand;cardioIntensityBand=function(row,date,hr,cs){const p=v36211Performance(row);if(p?.inferred.conflicts.length)return {band:'moderate',basis:'Conflicting effort and objective evidence; uncertain planning estimate',minutes:p.actual.minutes,confidence:p.inferred.confidence,uncertain:true};if(p&&p.inferred.confidence>=.5&&['low','moderate','high'].includes(p.inferred.domain))return {band:p.inferred.domain,basis:p.inferred.basis.join('; '),minutes:p.actual.minutes,confidence:p.inferred.confidence};const prior=v36211OldBand.apply(this,arguments);return p?.inferred.domain==='unknown'?{...prior,basis:'Intended category prior; actual intensity is uncertain',uncertain:true,confidence:0}:prior;};
@@ -22812,7 +22903,7 @@ for(const name of ['loadPlannedSession','restoreLogDraft','v3685RenderWorkoutTra
 queueMicrotask(v36212RenderFocus);
 
 function v36214HeavyCue(text){return text.replace(/Start with the easy-adjust light bell\./g,'Use one 70 lb adjustable bell at the day’s working setting.').replace(/Use the light single bell/g,'Use one 70 lb adjustable bell').replace(/with a light bell/g,'with one working bell').replace(/a light bell/g,'one working bell').replace(/the light bell/g,'the working bell');}
-// v36.233 — approved circuits with only the heavy adjustable bells.
+// v36.234 — approved circuits with only the heavy adjustable bells.
 function v36213CircuitContext(date,session){
  const travel=v36215TravelContext(date);if(travel?.calisthenics)return null;if(travel)return {date,program:'travel:'+travel.cycle.id,key:'travel:'+travel.cycle.id+'|'+travel.start,start:travel.start,lastWeek:travel.start,next:travel.next,week:1,slot:travel.slot,fourDay:true,travel:true};
  const c=v36229ArmorPrescription(date);
@@ -22954,7 +23045,7 @@ function v36213RestoreStartupMetadata(){
 queueMicrotask(v36213RestoreStartupMetadata);
 queueMicrotask(()=>v36213MaybeReview());
 
-// v36.233 — a finite KB travel week without advancing the underlying circuit.
+// v36.234 — a finite KB travel week without advancing the underlying circuit.
 function v36215TravelWeeks(){return v36217TravelStore().weeks;}
 function v36215TravelContext(date){if(window.HybridPersonalTraining?.active())return null;const store=v36217TravelStore();if(!store.weeks.length)return null;if(!store.contexts.has(date)){store.contexts.set(date,HybridKbPrograms.travelContext(store.weeks,date));if(store.contexts.size>768)store.contexts.delete(store.contexts.keys().next().value);}const value=store.contexts.get(date);return value?{...value,cycle:{...value.cycle}}:null;}
 function v36215TravelDayContext(date){
@@ -23029,7 +23120,7 @@ function v36215InitTravel(){
 }
 v36215InitTravel();
 
-// v36.233 — portable bodyweight/band weeks and equipment-safe open days.
+// v36.234 — portable bodyweight/band weeks and equipment-safe open days.
 function v36216TravelTitle(travel){return travel?.kind==='calisthenics-bands'?'Bodyweight + bands travel week':travel?.kind==='calisthenics'?'Bodyweight travel week':'KB travel week';}
 function v36216TravelEquipment(date){const t=v36215TravelContext(date);return !t?[]:t.calisthenics?['bodyweight',...(t.bands?['bands']:[])]:['bodyweight','kettlebells','kbSetup:70pair'];}
 function v36216TravelRules(){
@@ -23111,7 +23202,7 @@ function v36216InitCalTravel(){
 }
 v36216InitCalTravel();
 
-// v36.233 — pure model reuse and local form audits keep foreground interactions responsive.
+// v36.234 — pure model reuse and local form audits keep foreground interactions responsive.
 function v36217AuditControls(controls,reset=false){
  const labels=v36217AuditControls.labels||(v36217AuditControls.labels=new WeakMap());
  const missing=v36217AuditControls.missing||(v36217AuditControls.missing=new Set());if(reset)missing.clear();
@@ -24573,6 +24664,42 @@ const v36223PriorCloseBlock=closeBlockReview;closeBlockReview=function(){const r
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* BEGIN PERFORMANCE WORKFLOWS */
 /* Exact-model memoization and explicit one-workout context. */
 const v36229PriorPauseWeeks=v36222PauseWeeks;
@@ -24674,10 +24801,10 @@ function v36226RequestBuilder(key,options={},after=null){
  if(v36226BuilderJob?.stamp===stamp){if(after)v36226BuilderJob.after=after;return false;}
  v36226StopBuilder();v36226BuilderStatus(key,'Finding a focus for your equipment and time… You can keep editing or cancel.',true);
  if(typeof Worker!=='function'){v36226BuilderStatus(key,'Recommendations are unavailable here. Choose Manual to build with your own inputs.');return false;}
- const worker=new Worker('training-forecast-worker.js?v=36.233'),id=++v36226BuilderSequence,job={id,key,stamp,input,after,timeout:setTimeout(()=>{if(v36226BuilderJob===job){v36226StopBuilder();v36226BuilderStatus(key,'This recommendation took too long. Use Recommend to retry, or choose Manual.');}},25000)};
+ const worker=new Worker('training-forecast-worker.js?v=36.234'),id=++v36226BuilderSequence,job={id,key,stamp,input,after,timeout:setTimeout(()=>{if(v36226BuilderJob===job){v36226StopBuilder();v36226BuilderStatus(key,'This recommendation took too long. Use Recommend to retry, or choose Manual.');}},25000)};
  v36226BuilderWorker=worker;v36226BuilderJob=job;
  worker.onerror=()=>{if(v36226BuilderJob===job){v36226StopBuilder();v36226BuilderStatus(key,'Could not calculate the focus. Use Recommend to retry, or choose Manual.');}};
- worker.onmessage=event=>{const data=event.data;if(v36226BuilderJob!==job||data.id!==id)return;clearTimeout(job.timeout);v36226BuilderJob=null;worker.terminate();if(v36226BuilderWorker===worker)v36226BuilderWorker=null;if(data.type!=='result'||data.build!=='36.233'){v36226BuilderStatus(key,data.message||'Could not calculate the focus. Please retry.');return;}if(v36226BuilderStamp(v36226BuilderInput(key,options.force))!==stamp){v36226BuilderStatus(key,'Your inputs changed. Use Recommend to update the focus.');if(job.after)v36226RequestBuilder(key,options,job.after);return;}
+ worker.onmessage=event=>{const data=event.data;if(v36226BuilderJob!==job||data.id!==id)return;clearTimeout(job.timeout);v36226BuilderJob=null;worker.terminate();if(v36226BuilderWorker===worker)v36226BuilderWorker=null;if(data.type!=='result'||data.build!=='36.234'){v36226BuilderStatus(key,data.message||'Could not calculate the focus. Please retry.');return;}if(v36226BuilderStamp(v36226BuilderInput(key,options.force))!==stamp){v36226BuilderStatus(key,'Your inputs changed. Use Recommend to update the focus.');if(job.after)v36226RequestBuilder(key,options,job.after);return;}
   const view=document.querySelector('.view.active')?.id;if(key.startsWith('log')?view!=='log'||!document.getElementById('logGuidedBuilderDetails').open:view!==(key==='gym'?'gymworkouts':'calisthenics'))return;
   v36226BuilderResults.set(stamp,data.value);if(v36226BuilderResults.size>18)v36226BuilderResults.delete(v36226BuilderResults.keys().next().value);v36226Applying={key,result:data.value};try{const ok=v36226PriorPrepare(key,options);document.getElementById(key+'RecommendationSummary')?.setAttribute('aria-busy','false');v36226BuilderResults.set(v36226BuilderStamp(v36226BuilderInput(key,false)),data.value);job.after?.(ok);}finally{v36226Applying=null;}
  };
@@ -24718,10 +24845,10 @@ function v36226RequestCustom(){
  const input=v36226CustomInput();if(input.type==='calisthenics')input.variation=nextCalBuilderVariation(input.profile,input.date);const validation=v36226ValidateBuild(input);if(validation){logGuidedStatus(validation);return false;}if(input.type==='gym'&&!document.querySelector('.log-gym-equipment-pref:checked')){logGuidedStatus('Choose at least one equipment type for this gym workout.');return false;}if(input.type==='kettlebell'&&!logGuidedEl('logKbSetup').value){logGuidedStatus('Choose available bells first.');return false;}const stamp=v36226BuilderStamp(input);
  if(v36226CustomJob?.stamp===stamp)return false;v36226StopCustom();
  if(typeof Worker!=='function'){logGuidedStatus('This browser cannot build a workout in the background. Please use a current browser and retry.');return false;}
- const worker=new Worker('training-forecast-worker.js?v=36.233'),id=++v36226CustomSequence,job={id,stamp,input,timeout:setTimeout(()=>{if(v36226CustomJob===job){v36226StopCustom();logGuidedStatus('This build took too long. Your choices are still here; tap Build workout to retry.');}},30000)};
+ const worker=new Worker('training-forecast-worker.js?v=36.234'),id=++v36226CustomSequence,job={id,stamp,input,timeout:setTimeout(()=>{if(v36226CustomJob===job){v36226StopCustom();logGuidedStatus('This build took too long. Your choices are still here; tap Build workout to retry.');}},30000)};
  v36226CustomWorker=worker;v36226CustomJob=job;logGuidedStatus('Building your workout… You can keep editing or cancel.');
  worker.onerror=()=>{if(v36226CustomJob===job){v36226StopCustom();logGuidedStatus('Could not build this workout. Your choices are still here; tap Build workout to retry.');}};
- worker.onmessage=event=>{const data=event.data;if(v36226CustomJob!==job||data.id!==id)return;v36226StopCustom();if(data.type!=='result'||data.build!=='36.233'){logGuidedStatus(htmlSafe(data.message||'Could not build this workout. Please retry.'));return;}if(document.querySelector('.view.active')?.id!=='log'||!logGuidedEl('logGuidedBuilderDetails').open)return;const currentInput=v36226CustomInput();currentInput.variation=input.variation;if(v36226BuilderStamp(currentInput)!==stamp){logGuidedStatus('Your inputs changed during the build. Tap Build workout to use your latest choices.');return;}buildLogGuidedWorkout(data.value);};
+ worker.onmessage=event=>{const data=event.data;if(v36226CustomJob!==job||data.id!==id)return;v36226StopCustom();if(data.type!=='result'||data.build!=='36.234'){logGuidedStatus(htmlSafe(data.message||'Could not build this workout. Please retry.'));return;}if(document.querySelector('.view.active')?.id!=='log'||!logGuidedEl('logGuidedBuilderDetails').open)return;const currentInput=v36226CustomInput();currentInput.variation=input.variation;if(v36226BuilderStamp(currentInput)!==stamp){logGuidedStatus('Your inputs changed during the build. Tap Build workout to use your latest choices.');return;}buildLogGuidedWorkout(data.value);};
  worker.postMessage({id,type:'custom',date:input.date,revision:v36223Stamp(),state,controls:v36223Controls(),workspace:readLogWorkspace(),activeWorkout:v3685ReadActiveWorkout(),now:Date.now(),input});return false;
 }
 
@@ -24753,9 +24880,9 @@ function v36226RequestStandalone(key){
  if(v36226CustomJob?.input?.standalone&&v36226CustomJob.input.key===key){input.variation=v36226CustomJob.input.variation;if(v36226BuilderStamp(input)===v36226CustomJob.stamp)return false;}
  if(input.type==='calisthenics')input.variation=nextCalBuilderVariation(input.profile,input.date);const stamp=v36226BuilderStamp(input);v36226StopCustom();
  if(typeof Worker!=='function'){box.textContent='This browser cannot build in the background. Please use a current browser and retry.';return false;}
- const worker=new Worker('training-forecast-worker.js?v=36.233'),id=++v36226CustomSequence,job={id,input,stamp,timeout:setTimeout(()=>{if(v36226CustomJob===job){v36226StopCustom();box.textContent='This build took too long. Your inputs are still here; try again.';}},30000)};v36226CustomWorker=worker;v36226CustomJob=job;box.textContent='Building your workout… You can keep editing.';
+ const worker=new Worker('training-forecast-worker.js?v=36.234'),id=++v36226CustomSequence,job={id,input,stamp,timeout:setTimeout(()=>{if(v36226CustomJob===job){v36226StopCustom();box.textContent='This build took too long. Your inputs are still here; try again.';}},30000)};v36226CustomWorker=worker;v36226CustomJob=job;box.textContent='Building your workout… You can keep editing.';
  worker.onerror=()=>{if(v36226CustomJob===job){v36226StopCustom();box.textContent='Could not build this workout. Your inputs are still here; try again.';}};
- worker.onmessage=event=>{const data=event.data;if(v36226CustomJob!==job||data.id!==id)return;v36226StopCustom();if(data.type!=='result'||data.build!=='36.233'){box.textContent=data.message||'Could not build this workout. Please retry.';return;}if(document.querySelector('.view.active')?.id!==view)return;const currentInput=v36226StandaloneInput(key);currentInput.variation=input.variation;if(v36226BuilderStamp(currentInput)!==stamp){box.textContent='Your inputs changed. Build again to use your latest choices.';return;}if(key==='gym')generateGymFromSelections(data.value);else generateCalFromSelections(data.value);};
+ worker.onmessage=event=>{const data=event.data;if(v36226CustomJob!==job||data.id!==id)return;v36226StopCustom();if(data.type!=='result'||data.build!=='36.234'){box.textContent=data.message||'Could not build this workout. Please retry.';return;}if(document.querySelector('.view.active')?.id!==view)return;const currentInput=v36226StandaloneInput(key);currentInput.variation=input.variation;if(v36226BuilderStamp(currentInput)!==stamp){box.textContent='Your inputs changed. Build again to use your latest choices.';return;}if(key==='gym')generateGymFromSelections(data.value);else generateCalFromSelections(data.value);};
  worker.postMessage({id,type:'custom',date:input.date,revision:v36223Stamp(),state,controls:v36223Controls(),workspace:readLogWorkspace(),activeWorkout:v3685ReadActiveWorkout(),now:Date.now(),input});return false;
 }
 
@@ -24778,7 +24905,7 @@ function v36226CardioData(input){
 }
 function v36226RequestCardio(input,apply,status){
  if(typeof Worker!=='function'){status('Background calculation is unavailable. Your current workout is still editable.');return false;}
- v36226StopCustom();const worker=new Worker('training-forecast-worker.js?v=36.233'),id=++v36226CustomSequence,revision=v36223Stamp(),signature=v36226StableInputs(),job={id,input,timeout:setTimeout(()=>{if(v36226CustomJob===job){v36226StopCustom();status('This suggestion took too long. Your workout is unchanged; try again.');}},30000)};
+ v36226StopCustom();const worker=new Worker('training-forecast-worker.js?v=36.234'),id=++v36226CustomSequence,revision=v36223Stamp(),signature=v36226StableInputs(),job={id,input,timeout:setTimeout(()=>{if(v36226CustomJob===job){v36226StopCustom();status('This suggestion took too long. Your workout is unchanged; try again.');}},30000)};
  v36226CustomWorker=worker;v36226CustomJob=job;status('Finding a session… You can keep editing or cancel.');
  worker.onerror=()=>{if(v36226CustomJob===job){v36226StopCustom();status('Could not calculate a suggestion. Your workout is unchanged; try again.');}};
  worker.onmessage=event=>{const data=event.data;if(v36226CustomJob!==job||data.id!==id)return;v36226StopCustom();if(data.type!=='result'){status(data.message||'Could not calculate a suggestion. Try again.');return;}if(v36226StableInputs()!==signature||logDate.value!==input.date||document.querySelector('.view.active')?.id!=='log'){status('Inputs changed. Request a new suggestion for the current workout.');return;}apply(data.value);};
@@ -24806,9 +24933,9 @@ function v36229CompareScheduleContexts(anchors,before,done){
  const dates=[...new Set(Array.isArray(anchors)?anchors:[])].filter(validIsoDateValue).slice(0,2),id=++v36229ScheduleCompareSequence,revision='schedule-change-'+id;
  if(window.__hybridForecastWorker||typeof Worker!=='function'||!dates.length||!before?.state){finish(new Error('The nearby-workout comparison is unavailable.'));return {cancel};}
  try{
-  const after=v36229CaptureScheduleContext(before.now);worker=new Worker('training-forecast-worker.js?v=36.233');
+  const after=v36229CaptureScheduleContext(before.now);worker=new Worker('training-forecast-worker.js?v=36.234');
   timer=setTimeout(()=>finish(new Error('The nearby-workout comparison took too long.')),45000);
-  worker.onmessage=event=>{const data=event.data||{};if(data.id!==id||data.revision!==revision)return;if(data.type!=='result'||data.build!=='36.233'){finish(new Error('The nearby-workout comparison could not be calculated.'));return;}finish(null,data.value);};
+  worker.onmessage=event=>{const data=event.data||{};if(data.id!==id||data.revision!==revision)return;if(data.type!=='result'||data.build!=='36.234'){finish(new Error('The nearby-workout comparison could not be calculated.'));return;}finish(null,data.value);};
   worker.onerror=event=>{event.preventDefault?.();finish(new Error('The nearby-workout comparison could not be calculated.'));};
   worker.postMessage({id,revision,type:'schedule-change',date:dates[0],state:after.state,controls:after.controls,workspace:after.workspace,activeWorkout:after.activeWorkout,now:before.now,input:{anchors:dates,before,after}});
  }catch(_error){finish(new Error('The nearby-workout comparison could not be calculated.'));}
@@ -25238,11 +25365,11 @@ v36182Build=function(manual=false,overrideRecovery=false){
  const input=v36229AmrapInputs(),c=input.controls,status=document.getElementById('amrapStatus');
  if(!validIsoDateValue(c.date)||!Number.isFinite(c.minutes)||c.minutes<1||c.minutes>60){status.textContent='Choose a valid date and a 1–60 minute cap.';return false;}
  v36229StopAmrap();if(typeof Worker!=='function'){status.textContent='Background recommendations are unavailable in this browser. Please use a current browser.';return false;}
- const stamp=JSON.stringify(input),revision=v36226StableInputs(),worker=new Worker('training-forecast-worker.js?v=36.233'),id=++v36229AmrapSequence;
+ const stamp=JSON.stringify(input),revision=v36226StableInputs(),worker=new Worker('training-forecast-worker.js?v=36.234'),id=++v36229AmrapSequence;
  const job={id,timeout:setTimeout(()=>{if(v36229AmrapJob===job){v36229StopAmrap();status.textContent='This circuit took too long. Tap Recommend to retry.';status.setAttribute('aria-busy','false');}},25000)};
  v36229AmrapWorker=worker;v36229AmrapJob=job;status.textContent='Building your circuit… You can keep editing or cancel.';status.setAttribute('aria-busy','true');
  worker.onerror=()=>{if(v36229AmrapJob!==job)return;v36229StopAmrap();status.textContent='Could not build the circuit. Tap Recommend to retry.';status.setAttribute('aria-busy','false');};
- worker.onmessage=event=>{const result=event.data;if(v36229AmrapJob!==job||result.id!==id)return;v36229StopAmrap();status.setAttribute('aria-busy','false');if(result.type!=='result'||result.build!=='36.233'){status.textContent=result.message||'Could not build the circuit. Please retry.';return;}if(document.querySelector('.view.active')?.id!=='amrap')return;if(JSON.stringify(v36229AmrapInputs())!==stamp||v36226StableInputs()!==revision){status.textContent='Your choices changed. Tap Recommend to build from the latest inputs.';return;}v36182Draft=result.value;v36182RenderBuilder();v36208RevealDensityResult('AMRAP');window.HybridUIWorkflows?.refresh();};
+ worker.onmessage=event=>{const result=event.data;if(v36229AmrapJob!==job||result.id!==id)return;v36229StopAmrap();status.setAttribute('aria-busy','false');if(result.type!=='result'||result.build!=='36.234'){status.textContent=result.message||'Could not build the circuit. Please retry.';return;}if(document.querySelector('.view.active')?.id!=='amrap')return;if(JSON.stringify(v36229AmrapInputs())!==stamp||v36226StableInputs()!==revision){status.textContent='Your choices changed. Tap Recommend to build from the latest inputs.';return;}v36182Draft=result.value;v36182RenderBuilder();v36208RevealDensityResult('AMRAP');window.HybridUIWorkflows?.refresh();};
  worker.postMessage({id,type:'amrap-builder',revision,state,controls:v36223Controls(),workspace:readLogWorkspace(),activeWorkout:v3685ReadActiveWorkout(),now:Date.now(),input:{...c,allowed:input.allowed,variation:++v36182Variation,manual,overrideRecovery,planning:c.date>localISO(new Date())}});return false;
 };
 
@@ -25454,7 +25581,7 @@ v36191AddExercise=function(){
  host.querySelector('[data-suggestion-loading]').textContent=options.length?'Choose a movement to add.':'No additional movement fits your selected equipment, current volume and recovery. You can adjust the workout or choose an exercise manually.';
  host.querySelector('.v36229-recommendations').innerHTML=options.map((r,i)=>'<label class="v36229-recommendation"><input type="radio" name="additionalExercise" value="'+i+'"'+(i===0?' checked':'')+'><span><strong>'+htmlSafe(r.row.exercise)+'</strong><span>'+htmlSafe(r.row.sets+' × '+r.row.reps+' · '+HybridUnits.weight(v36229WeightLabel(r.row.weight,kbExercise(r.row.exercise)?'kg':'lb'),kbExercise(r.row.exercise)?'kg':'lb'))+'</span><span class="hint">About '+r.minutes+' extra min</span></span></label>').join('');const why=host.querySelector('.v36229-suggestion-why');why.hidden=!options.length;const explain=()=>{const chosen=options[Number(host.querySelector('[name=additionalExercise]:checked')?.value)];why.querySelector('p').textContent=chosen?.row.note||chosen?.reason||'';};host.querySelector('.v36229-recommendations').addEventListener('change',explain);explain();saveButton.disabled=!options.length;};
  if(typeof Worker!=='function'){host.querySelector('[data-suggestion-loading]').textContent='Background recommendations are unavailable. You can still choose an exercise manually.';return false;}
- worker=new Worker('training-forecast-worker.js?v=36.233');worker.onmessage=e=>{if(e.data.type==='result'&&e.data.build==='36.233')display(e.data.value);else{stop();if(host.isConnected)host.querySelector('[data-suggestion-loading]').textContent='Could not finish these suggestions. Close and try again.';}};worker.onerror=()=>{stop();if(host.isConnected)host.querySelector('[data-suggestion-loading]').textContent='Could not finish these suggestions. Close and try again.';};timer=setTimeout(()=>{stop();if(host.isConnected)host.querySelector('[data-suggestion-loading]').textContent='This took too long. Close and try again.';},25000);
+ worker=new Worker('training-forecast-worker.js?v=36.234');worker.onmessage=e=>{if(e.data.type==='result'&&e.data.build==='36.234')display(e.data.value);else{stop();if(host.isConnected)host.querySelector('[data-suggestion-loading]').textContent='Could not finish these suggestions. Close and try again.';}};worker.onerror=()=>{stop();if(host.isConnected)host.querySelector('[data-suggestion-loading]').textContent='Could not finish these suggestions. Close and try again.';};timer=setTimeout(()=>{stop();if(host.isConnected)host.querySelector('[data-suggestion-loading]').textContent='This took too long. Close and try again.';},25000);
  worker.postMessage({id:Date.now(),type:'additional-exercises',date:input.date,input,revision,state,controls:v36223Controls(),now:Date.now()});return true;
 };
 const v36229PriorProfile=v36191Profile;
@@ -26010,12 +26137,12 @@ function v36223EnsureWorker(){
  if(v36223Worker)return v36223Worker;
  if(typeof Worker!=='function'){v36223WorkerFailure='Planning is unavailable in this browser.';return null;}
  try{
-  const worker=new Worker('training-forecast-worker.js?v=36.233');v36223Worker=worker;
+  const worker=new Worker('training-forecast-worker.js?v=36.234');v36223Worker=worker;
   worker.onmessage=event=>{
    const data=event.data||{},task=v36223Busy;if(!task||data.id!==task.id)return;
    v36223Busy=null;v36223Tasks.delete(task.key);
    const current=task.stamp===v36223Stamp();
-   if(data.type==='result'&&data.build==='36.233'&&current){
+   if(data.type==='result'&&data.build==='36.234'&&current){
     v36223WorkerFailure='';const cache=v36223Cache(task.type);cache.set(v36223WarmKey(task.date),data.value);if(cache.size>40)cache.delete(cache.keys().next().value);
     if(task.type==='calendar'){v36223CalendarRevision++;if(task.date===selectedDateISO&&document.querySelector('.view.active')?.id==='dashboard'&&!v36223Snapshots.has(v36223WarmKey(task.date)))v36223UseSnapshot(()=>v36226RenderPrimary(task.date,data.value));}
     if(task.type==='snapshot'){v36223CalendarRevision++;v36223WarmDates.add(v36223WarmKey(task.date)+'|date');v36223WarmDates.add(v36223WarmKey(task.date)+'|overview');if(v36223WarmDates.size>90)v36223WarmDates.delete(v36223WarmDates.values().next().value);}
@@ -26166,6 +26293,14 @@ const v36229PriorReadinessHistory=renderHistory;
 renderHistory=function(){const result=v36229PriorReadinessHistory.apply(this,arguments);v36229RequestHistoryReadiness();return result;};
 
 /* END HISTORY WORKFLOWS 229 */
+
+
+
+
+
+
+
+
 
 
 
@@ -26838,15 +26973,15 @@ window.HybridCore=Object.seal({
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>scan());else scan();new MutationObserver(items=>items.forEach(m=>m.addedNodes.forEach(queue))).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
-<script src="app-shell-v36.119.js?v=36.233"></script>
-<script src="training-experience.js?v=36.233"></script>
-<script src="adaptive-personalization-v36.120.js?v=36.233"></script>
-<script src="weight-entry.js?v=36.233"></script>
-<script src="ui-workflows.js?v=36.233"></script>
-<script src="profile-week-editor.js?v=36.233"></script>
-<script src="profile-equipment.js?v=36.233"></script>
-<script src="profile-setup.js?v=36.233"></script>
-<script src="equipment-views.js?v=36.233"></script>
+<script src="app-shell-v36.119.js?v=36.234"></script>
+<script src="training-experience.js?v=36.234"></script>
+<script src="adaptive-personalization-v36.120.js?v=36.234"></script>
+<script src="weight-entry.js?v=36.234"></script>
+<script src="ui-workflows.js?v=36.234"></script>
+<script src="profile-week-editor.js?v=36.234"></script>
+<script src="profile-equipment.js?v=36.234"></script>
+<script src="profile-setup.js?v=36.234"></script>
+<script src="equipment-views.js?v=36.234"></script>
 
 <script id="v36116-build-note">
 // v36.119 — landmine one-ended loading hardening + TB-only secondary phase guard.
