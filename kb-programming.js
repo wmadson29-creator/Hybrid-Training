@@ -37,28 +37,50 @@
   return {kg,provisional:known.length<specs.filter(s=>!/push.up/i.test(s.exercise)).length,conflicts,reason:approvedKg>0?'Saved block-review load.':known.length?'Constrained by exercise-specific completed results.':'Provisional starting setting; performance has not established suitability for every movement.'};
  }
  function loadConflicts(name,kg,history=[]){return delicate.test(name)&&!history.some(r=>r.exercise===name&&r.kg>=kg-.25&&r.good&&!r.bad&&r.rpe>0&&r.rpe<=8)?'Confirm controlled technique at this setting. If the empty heavy shell is too heavy, this exercise cannot be performed as prescribed with the available hardware. Keep the card, record the conflict, and revise the next workout’s setting; never change load mid-workout.':'';}
- // Bounded starting-dose estimate. This is a reviewable prescription, not an
- // observed capacity: the fixed day load is never silently changed here.
+/* BEGIN KB DOSE MODEL */
+ // Feedback is not a measured rep maximum or an exact number of reps in reserve.
+ function recordedDose(history=[],oldKg=0,current={},spec={}){
+  const usable=history.filter(r=>!r.projectedForecast&&!r.projectedPlanRow&&(r.complete||r.bad||r.attempted)&&(Number(r.kg)>0||/push.up/i.test(spec.exercise)&&Number(r.kg)===0)&&Number(r.sets)>0&&(Number(r.reps)>0||r.setReps?.some(n=>Number(n)>0))),kg=Number(usable[0]?.kg)||Number(oldKg)||0,h=usable.filter(r=>Math.abs(r.kg-kg)<.26).slice(0,2),known=h.length>0;
+  const count=Math.max(1,Math.min(8,known?Math.min(...h.map(r=>Math.floor(Number(r.sets)))):Math.floor(Number(current.sets)||Number(spec.sets)||1))),fallback=Array.isArray(current.reps)&&current.reps.length?current.reps:Array(count).fill(Number(spec.base)||1),quantity=(r,i)=>Number(r.setReps?.[i]??r.setReps?.at(-1))||Number(r.reps)||0;
+  const reps=Array.from({length:count},(_,i)=>Math.max(1,Math.min(40,Math.floor(known?Math.min(...h.map(r=>quantity(r,i))):Number(fallback[i]??fallback.at(-1))||1)))),latest=h[0],prior=h[1],rated=known&&h.every(r=>Number(r.rpe)>0),complete=known&&h.every(r=>r.complete&&!r.bad),latestEasy=complete&&Number(latest?.rpe)>0&&Number(latest.rpe)<=5.5;
+  const improving=latestEasy&&prior&&Number(prior.rpe)>0&&Number(prior.rpe)<=7&&Number(latest.sets)>=Number(prior.sets)&&Array.from({length:count},(_,i)=>quantity(latest,i)>=quantity(prior,i)).every(Boolean),repeatedEasy=h.length>=2&&complete&&h.every(r=>Number(r.rpe)>0&&Number(r.rpe)<=5.5),supportedEasy=!!(repeatedEasy||improving),effort=rated?(h.length>1?Number(latest.rpe)*.7+Number(prior.rpe)*.3:Number(latest.rpe)):0,hard=!!(known&&(latest.bad||Number(latest.rpe)>=9)),partial=!!(known&&latest.attempted&&!latest.complete);
+  return {sets:count,reps,kg,history:h,known,rated,complete,effort,hard,partial,supportedEasy,source:known?'recorded-work':'no-comparable-history'};
+ }
  function reassessDose(spec,history=[],oldKg=0,newKg=0,current={}){
-  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),sets=clamp(Math.floor(Number(current.sets)||Number(spec.sets)||1),1,8),raw=Array.isArray(current.reps)&&current.reps.length?current.reps:Array(sets).fill(Number(spec.base)||1),reps=Array.from({length:sets},(_,i)=>clamp(Math.floor(Number(raw[i]??raw.at(-1))||1),1,40)),same={sets,reps};
-  const comparable=history.filter(r=>!r.projectedForecast&&!r.projectedPlanRow&&(r.complete||r.bad||r.attempted)&&Number(r.kg)>0&&Number(r.sets)>0&&(Number(r.reps)>0||r.setReps?.some(n=>Number(n)>0))),evidenceKg=Number(comparable[0]?.kg)||oldKg,h=comparable.filter(r=>Math.abs(r.kg-evidenceKg)<.26).slice(0,2),known=h.length>0,atNew=known&&Math.abs(evidenceKg-newKg)<.26;
-  if(!(newKg>0&&evidenceKg>0&&(newKg>oldKg+.25||newKg>evidenceKg+.25))||/push.up/i.test(spec.exercise))return {...same,changed:false,source:'unchanged-load',reason:'Starting sets and reps retained at this setting.'};
-  const isTechnical=!!spec.slow||technical.test(spec.exercise),ballistic=/^(Two-Hand|Single-Arm) Swing$/.test(spec.exercise),minimum=/get.up/i.test(spec.exercise)?1:isTechnical?2:ballistic?6:3,ratio=newKg/evidenceKg,hard=h.some(r=>r.bad||Number(r.rpe)>=9),effort=known?Math.max(...h.map(r=>Number(r.rpe)>0?Number(r.rpe):8.5)):8.5,observedSets=known?Math.min(...h.map(r=>Math.max(1,Math.floor(Number(r.sets)||sets)))):sets;
-  const newSets=Math.max(1,Math.min(8,observedSets)-(!atNew&&(ratio>=1.25||hard&&ratio>=1.1)?1:0)),predicted=[];
-  for(let i=0;i<newSets;i++){
-   let estimate;
-   if(known){
-    estimate=Math.min(...h.map(r=>{
-     const actual=Array.isArray(r.setReps)&&r.setReps.length?Number(r.setReps[i]??r.setReps.at(-1)):Number(r.reps),n=actual>0?actual:reps[i],rpe=Number(r.rpe)>0?Number(r.rpe):8.5,reserve=clamp(10-rpe,0,5),targetReserve=isTechnical?3:2;
-     if(atNew)return n+reserve-targetReserve;
-     return n<=15?(30+n+reserve)*evidenceKg/newKg-30-targetReserve:n*Math.pow(evidenceKg/newKg,1.5)*(rpe>=9?.8:rpe<=6?1:.9);
-    }));
-   }else estimate=reps[i]*Math.pow(evidenceKg/newKg,isTechnical?2:1.5)*.9;
-   predicted.push(estimate);
+  const baseline=recordedDose(history,oldKg,current,spec),fallbackSets=Math.max(1,Math.min(8,Math.floor(Number(current.sets)||Number(spec.sets)||1))),fallbackReps=Array.from({length:fallbackSets},(_,i)=>Math.max(1,Math.min(40,Math.floor(Number(current.reps?.[i]??current.reps?.at(-1))||Number(spec.base)||1))));
+  if(!(newKg>0&&baseline.kg>0&&(newKg>oldKg+.25||newKg>baseline.kg+.25))||/push.up/i.test(spec.exercise))return {sets:fallbackSets,reps:fallbackReps,changed:false,source:'unchanged-load',reason:'Starting sets and reps retained at this setting.'};
+  const ratio=newKg/baseline.kg,atNew=Math.abs(newKg-baseline.kg)<.26,small=ratio<=1.15+.00001,hard=baseline.hard||baseline.partial;
+  let scale=1;
+  if(!atNew&&ratio>1){
+   if(baseline.supportedEasy&&small)scale=1;
+   else if(hard)scale=Math.pow(1/ratio,1.6)*.9;
+   else if(!baseline.rated)scale=Math.pow(1/ratio,1.15);
+   else if(baseline.effort<=7)scale=1/ratio;
+   else scale=Math.pow(1/ratio,1.35);
   }
-  const limits=predicted.map((_,i)=>known?Math.min(40,...h.map(r=>Number(r.setReps?.[i]??r.setReps?.at(-1))||Number(r.reps))):reps[i]),targets=predicted.map((n,i)=>Math.max(1,Math.min(limits[i],Math.max(Math.min(minimum,limits[i]),Math.floor(n))))),conflict=predicted.some((n,i)=>n<Math.min(minimum,limits[i])),changed=newSets!==sets||targets.some((n,i)=>n!==reps[i]),source=atNew?'new-load-history':known?'previous-load-history':'no-comparable-history',reason=(known?'Reassessed from '+h.length+' completed/attempted result'+(h.length===1?'':'s')+' at '+evidenceKg+' kg and recorded effort. ':'No comparable completed result at the old setting; this is a provisional reduction. ')+oldKg+' → '+newKg+' kg: '+newSets+' sets, reps '+targets.join(' / ')+'.'+(conflict?' This jump exceeds the supported rep estimate; review a lower fixed setting before training.':'');
-  return {sets:newSets,reps:targets,changed,source,provisional:!known||effort===8.5,conflict,reason};
+  const sets=Math.max(1,baseline.sets-(!atNew&&(ratio>=1.3||hard&&ratio>=1.1)?1:0)),reps=baseline.reps.slice(0,sets).map(n=>Math.max(1,Math.min(n,Math.round(n*scale)))),total=a=>a.reduce((n,v)=>n+v,0),conflict=!!(!atNew&&ratio>1&&(hard||ratio>1.25||total(reps)<total(baseline.reps)*.7)),source=atNew?'new-load-history':baseline.known?'previous-load-history':'no-comparable-history',provisional=!baseline.rated||baseline.history.length<2||ratio>1.25;
+  const why=baseline.supportedEasy&&small?'Repeated Easy results or improving Easy performance support keeping the repeatable recorded dose at this modest increase.':hard?'Recorded difficulty or partial work supports reducing the new starting dose.':!baseline.rated?'Effort is missing; this starting estimate remains provisional.':'Recorded controlled/challenging effort supports a modest adjustment for the new setting.';
+  return {sets,reps,changed:sets!==fallbackSets||reps.some((n,i)=>n!==fallbackReps[i]),source,provisional,conflict,supportedEasy:baseline.supportedEasy,reason:why+' Based on '+baseline.history.length+' comparable result'+(baseline.history.length===1?'':'s')+' at '+baseline.kg+' kg. '+newKg+' kg: '+sets+' sets, reps '+reps.join(' / ')+'.'+(conflict?' Review this larger or less certain increase before training.':'')};
+ }
+ function sameLoadDose(spec,history,current,{earned=false,allowSet=false}={}){
+  const base=recordedDose(history,0,current,spec),out={sets:base.sets,reps:base.reps.slice(),source:base.source,provisional:!base.rated};
+  if(!earned||!base.complete||!base.rated){out.reason='Repeat the recorded dose at the same setting until completed results support progression.';return out;}
+  if(allowSet&&base.effort<=7&&base.sets<Math.min(8,Number(spec.sets)||base.sets)){
+   out.sets++;out.reps.push(Math.min(...out.reps));out.addedSet=true;out.reason='Keep the setting and restore one working set toward the program volume, using completed low-effort results.';return out;
+  }
+  const ceiling=/get.up/i.test(spec.exercise)?1:spec.slow||technical.test(spec.exercise)?Math.min(8,Math.max(6,Number(spec.base)+2)):spec.exercise==='Two-Hand Swing'?Math.max(20,Number(spec.base)+5):accessory.test(spec.exercise)?Math.max(15,Number(spec.base)+4):Math.max(12,Number(spec.base)+3),min=Math.min(...out.reps),index=out.reps.findIndex(n=>n===min&&n<ceiling);
+  if(index>=0){out.reps[index]++;out.reason='Keep the setting and build one additional total rep from the repeatable recorded dose.';return out;}
+  if(allowSet&&base.supportedEasy&&base.sets<Math.min(8,(Number(spec.sets)||base.sets)+1)){
+   out.sets++;out.reps.push(Math.min(...out.reps));out.addedSet=true;out.reason='Reps are already at the movement target; keep the setting and add one working set.';return out;
+  }
+  out.reason='Keep the recorded setting, sets and reps; more volume is not automatically more productive.';return out;
+ }
+ function blockChoice(rows,currentKg,nextKg){
+  const heavy=rows.filter(x=>!/push.up/i.test(x.spec.exercise)),eligible=heavy.length>0&&heavy.every(x=>x.suggestion.earned&&!x.suggestion.bad),actual=heavy.map(x=>recordedDose(x.history,currentKg,x.current,x.spec)),needsSets=heavy.some((x,i)=>x.suggestion.earned&&actual[i].complete&&actual[i].effort<=7&&actual[i].sets<Number(x.spec.sets)),needsReps=heavy.some((x,i)=>x.suggestion.earned&&actual[i].complete&&actual[i].reps.some(n=>n<Number(x.spec.base))),candidates=heavy.map(x=>reassessDose(x.spec,x.history,currentKg,nextKg,x.current)),sum=a=>a.reduce((n,v)=>n+v,0),retreat=heavy.some((x,i)=>candidates[i].conflict||candidates[i].sets<actual[i].sets||sum(candidates[i].reps)<sum(actual[i].reps)*.8);
+  if(eligible&&nextKg>currentKg+.25&&!needsSets&&!needsReps&&!retreat)return {kind:'load',kg:nextKg,eligibleForLoad:true,reason:'Completed results support the next setting without sacrificing useful working volume.'};
+  const volume=heavy.map(x=>sameLoadDose(x.spec,x.history,x.current,{earned:x.suggestion.earned,allowSet:true})),canAddSet=volume.some(x=>x.addedSet),canAddRep=volume.some((x,i)=>x.reps.some((n,j)=>n!==actual[i].reps[j])),kind=needsSets||canAddSet?'sets':canAddRep?'volume':'repeat';
+  return {kind,kg:currentKg,eligibleForLoad:eligible,reason:needsSets?'Another block at this setting can restore useful working sets before adding load.':needsReps?'Another block at this setting can build repeatable reps toward the movement target before adding more weight.':kind==='sets'?'The next load is not the best step here; another block can build one useful working set at this setting.':eligible&&nextKg>currentKg+.25&&retreat?'The next setting would remove too much repeatable work; build reps at the current setting first.':kind==='volume'?'Keep the setting and progress useful reps; a block boundary does not require more weight.':'Repeat the setting and recorded dose; more load or volume is not automatically useful.'};
  }
 
- return Object.freeze({redesign,order,settings,chooseLoad,loadConflicts,phase,reassessDose});
+ return Object.freeze({redesign,order,settings,chooseLoad,loadConflicts,phase,reassessDose,recordedDose,sameLoadDose,blockChoice});
 });
