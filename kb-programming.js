@@ -37,5 +37,28 @@
   return {kg,provisional:known.length<specs.filter(s=>!/push.up/i.test(s.exercise)).length,conflicts,reason:approvedKg>0?'Saved block-review load.':known.length?'Constrained by exercise-specific completed results.':'Provisional starting setting; performance has not established suitability for every movement.'};
  }
  function loadConflicts(name,kg,history=[]){return delicate.test(name)&&!history.some(r=>r.exercise===name&&r.kg>=kg-.25&&r.good&&!r.bad&&r.rpe>0&&r.rpe<=8)?'Confirm controlled technique at this setting. If the empty heavy shell is too heavy, this exercise cannot be performed as prescribed with the available hardware. Keep the card, record the conflict, and revise the next workout’s setting; never change load mid-workout.':'';}
- return Object.freeze({redesign,order,settings,chooseLoad,loadConflicts,phase});
+ // Bounded starting-dose estimate. This is a reviewable prescription, not an
+ // observed capacity: the fixed day load is never silently changed here.
+ function reassessDose(spec,history=[],oldKg=0,newKg=0,current={}){
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),sets=clamp(Math.floor(Number(current.sets)||Number(spec.sets)||1),1,8),raw=Array.isArray(current.reps)&&current.reps.length?current.reps:Array(sets).fill(Number(spec.base)||1),reps=Array.from({length:sets},(_,i)=>clamp(Math.floor(Number(raw[i]??raw.at(-1))||1),1,40)),same={sets,reps};
+  const comparable=history.filter(r=>!r.projectedForecast&&!r.projectedPlanRow&&(r.complete||r.bad||r.attempted)&&Number(r.kg)>0&&Number(r.sets)>0&&(Number(r.reps)>0||r.setReps?.some(n=>Number(n)>0))),evidenceKg=Number(comparable[0]?.kg)||oldKg,h=comparable.filter(r=>Math.abs(r.kg-evidenceKg)<.26).slice(0,2),known=h.length>0,atNew=known&&Math.abs(evidenceKg-newKg)<.26;
+  if(!(newKg>0&&evidenceKg>0&&(newKg>oldKg+.25||newKg>evidenceKg+.25))||/push.up/i.test(spec.exercise))return {...same,changed:false,source:'unchanged-load',reason:'Starting sets and reps retained at this setting.'};
+  const isTechnical=!!spec.slow||technical.test(spec.exercise),ballistic=/^(Two-Hand|Single-Arm) Swing$/.test(spec.exercise),minimum=/get.up/i.test(spec.exercise)?1:isTechnical?2:ballistic?6:3,ratio=newKg/evidenceKg,hard=h.some(r=>r.bad||Number(r.rpe)>=9),effort=known?Math.max(...h.map(r=>Number(r.rpe)>0?Number(r.rpe):8.5)):8.5,observedSets=known?Math.min(...h.map(r=>Math.max(1,Math.floor(Number(r.sets)||sets)))):sets;
+  const newSets=Math.max(1,Math.min(8,observedSets)-(!atNew&&(ratio>=1.25||hard&&ratio>=1.1)?1:0)),predicted=[];
+  for(let i=0;i<newSets;i++){
+   let estimate;
+   if(known){
+    estimate=Math.min(...h.map(r=>{
+     const actual=Array.isArray(r.setReps)&&r.setReps.length?Number(r.setReps[i]??r.setReps.at(-1)):Number(r.reps),n=actual>0?actual:reps[i],rpe=Number(r.rpe)>0?Number(r.rpe):8.5,reserve=clamp(10-rpe,0,5),targetReserve=isTechnical?3:2;
+     if(atNew)return n+reserve-targetReserve;
+     return n<=15?(30+n+reserve)*evidenceKg/newKg-30-targetReserve:n*Math.pow(evidenceKg/newKg,1.5)*(rpe>=9?.8:rpe<=6?1:.9);
+    }));
+   }else estimate=reps[i]*Math.pow(evidenceKg/newKg,isTechnical?2:1.5)*.9;
+   predicted.push(estimate);
+  }
+  const limits=predicted.map((_,i)=>known?Math.min(40,...h.map(r=>Number(r.setReps?.[i]??r.setReps?.at(-1))||Number(r.reps))):reps[i]),targets=predicted.map((n,i)=>Math.max(1,Math.min(limits[i],Math.max(Math.min(minimum,limits[i]),Math.floor(n))))),conflict=predicted.some((n,i)=>n<Math.min(minimum,limits[i])),changed=newSets!==sets||targets.some((n,i)=>n!==reps[i]),source=atNew?'new-load-history':known?'previous-load-history':'no-comparable-history',reason=(known?'Reassessed from '+h.length+' completed/attempted result'+(h.length===1?'':'s')+' at '+evidenceKg+' kg and recorded effort. ':'No comparable completed result at the old setting; this is a provisional reduction. ')+oldKg+' → '+newKg+' kg: '+newSets+' sets, reps '+targets.join(' / ')+'.'+(conflict?' This jump exceeds the supported rep estimate; review a lower fixed setting before training.':'');
+  return {sets:newSets,reps:targets,changed,source,provisional:!known||effort===8.5,conflict,reason};
+ }
+
+ return Object.freeze({redesign,order,settings,chooseLoad,loadConflicts,phase,reassessDose});
 });
